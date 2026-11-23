@@ -269,11 +269,11 @@ export type WorkEntry = {
 
 export const work: WorkEntry[] = [
   {
-    period: "2025 - present",
+    period: "Dec 2025 - present",
     company: "Supersmooth",
-    role: "Technical Co-founder",
+    role: "Founding Engineer & Co-owner",
     summary:
-      "I co-founded Supersmooth, an all-in-one, self-custodial DeFi app: earn, borrow, multiply, loop yields and trade perps across Ethereum, Base, Arbitrum and Robinhood Chain, with every position held in the user's own Safe smart account. I started the codebase and wrote nearly half of the commits on a four-engineer team, across the product and the SDK. I also built most of what keeps it running in production: the databases, CI, the release pipeline, the staging environment and the indexer deployments.",
+      "I'm the founding engineer and a co-owner of Supersmooth, an all-in-one, self-custodial DeFi app: earn, borrow, multiply, loop yields and trade perps across Ethereum, Base, Arbitrum and Robinhood Chain, with every position held in the user's own Safe smart account. I started the codebase and wrote nearly half of the commits on a four-engineer team, across the product and the SDK. I also built most of what keeps it running in production: the databases, CI, the release pipeline, the staging environment and the indexer deployments.",
     links: [{ label: "supersmooth.fi", href: "https://supersmooth.fi/" }],
     details: [
       {
@@ -299,7 +299,7 @@ export const work: WorkEntry[] = [
     ],
   },
   {
-    period: "2024 - 2026",
+    period: "2024 - Aug 2026",
     company: "Lazy Summer Protocol · Summer.fi",
     role: "Senior Full-Stack Engineer",
     summary:

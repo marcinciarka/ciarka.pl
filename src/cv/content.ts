@@ -54,7 +54,11 @@ const core = [
   "CSS Modules · Tailwind · WebGL · Web Audio",
 ];
 
-const availability = ["Remote · CET", "B2B contract"];
+const availability = [
+  "Remote · CET",
+  "B2B contract",
+  "Available now; staying on at Supersmooth as co-owner and advisor, a few hours a week",
+];
 const education = ["BA, Advertising Photography\nWarszawska Szkoła Reklamy"];
 const languages = ["Polish — native · English — professional"];
 
@@ -73,7 +77,7 @@ export const variants: CvContent[] = [
     file: "marcin_ciarka_cv.pdf",
     role: ["Senior Full-Stack Engineer", "DeFi & Web3"],
     summary:
-      "Full-stack engineer, 10 years building for the web, the last four shipping production DeFi. Technical co-founder of Supersmooth, where I started the codebase, built product with a four-engineer team, and own most of production infrastructure. I take repositories from empty to production.",
+      "Full-stack engineer, 10 years building for the web, the last four shipping production DeFi. Founding engineer and co-owner of Supersmooth, where I started the codebase, built product with a four-engineer team, and own most of production infrastructure. I take repositories from empty to production.",
     skills: {
       title: "Web3",
       items: [
@@ -86,8 +90,8 @@ export const variants: CvContent[] = [
     },
     experience: [
       {
-        dates: "2025 — now",
-        title: "Technical Co-founder",
+        dates: "Dec 2025 — now",
+        title: "Founding Engineer & Co-owner",
         org: "Supersmooth",
         items: [
           {
@@ -105,7 +109,7 @@ export const variants: CvContent[] = [
         ],
       },
       {
-        dates: "2022 — 2026",
+        dates: "2022 — Aug 2026",
         title: "Senior Full-Stack Engineer",
         org: "Summer.fi (formerly Oasis.app)",
         items: [
@@ -147,7 +151,7 @@ export const variants: CvContent[] = [
     file: "marcin_ciarka_cv_nondefi.pdf",
     role: ["Senior Full-Stack Engineer", "Frontend Architecture & Platform"],
     summary:
-      "Full-stack engineer, 10 years building for the web, the last four in fintech. Technical co-founder of Supersmooth, where I started the codebase, built product with a four-engineer team, and own most of production infrastructure. I take repositories from empty to production.",
+      "Full-stack engineer, 10 years building for the web, the last four in fintech. Founding engineer and co-owner of Supersmooth, where I started the codebase, built product with a four-engineer team, and own most of production infrastructure. I take repositories from empty to production.",
     skills: {
       title: "Practice",
       items: [
@@ -160,8 +164,8 @@ export const variants: CvContent[] = [
     },
     experience: [
       {
-        dates: "2025 — now",
-        title: "Technical Co-founder",
+        dates: "Dec 2025 — now",
+        title: "Founding Engineer & Co-owner",
         org: "Supersmooth",
         items: [
           {
@@ -179,7 +183,7 @@ export const variants: CvContent[] = [
         ],
       },
       {
-        dates: "2022 — 2026",
+        dates: "2022 — Aug 2026",
         title: "Senior Full-Stack Engineer",
         org: "Summer.fi (formerly Oasis.app)",
         items: [
