@@ -69,7 +69,7 @@ html {
   scroll-behavior: smooth;
   /* Keeps the scrollbar's space when a modal locks scrolling, so the page
      does not widen and jump sideways, where the browser supports it on the
-     root (Chromium ignores it with overflow: hidden there; sky view avoids
+     root (Chromium ignores it with overflow: hidden there; the studio avoids
      overflow: hidden for that reason, see SkyControls). */
   scrollbar-gutter: stable;
 }

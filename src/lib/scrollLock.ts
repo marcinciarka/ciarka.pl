@@ -1,4 +1,4 @@
-// Keeps the page from scrolling while sky view or a modal is up, without
+// Keeps the page from scrolling while the studio or a modal is up, without
 // overflow: hidden. Hiding the overflow removes the scrollbar, so the page
 // widens and jumps sideways by its width (scrollbar-gutter does not prevent
 // that on the root in Chromium). Wheel and touch gestures are cancelled

@@ -36,7 +36,7 @@ export function AuroraShowcaseActions() {
           onClick={() => requestSkyView()}
           className={pillClass}
         >
-          sky view
+          aurora studio
         </button>
       )}
       {liveSky && (

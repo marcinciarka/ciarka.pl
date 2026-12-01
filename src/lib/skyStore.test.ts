@@ -310,7 +310,7 @@ describe("skyStore", () => {
     });
   });
 
-  describe("sky view keeps ?view=sky&seed= in sync", () => {
+  describe("the studio keeps ?view=studio&seed= in sync", () => {
     function stubUrl(href: string) {
       const replaceState = vi.fn((_: unknown, __: string, next: string) => {
         const url = new URL(next, "https://ciarka.pl");
@@ -333,22 +333,22 @@ describe("skyStore", () => {
       stubUrl("https://ciarka.pl/?seed=12345");
       const { reseed, setSkyView } = await import("./skyStore");
       setSkyView(true);
-      expect(location.href).toBe("https://ciarka.pl/?seed=12345&view=sky");
+      expect(location.href).toBe("https://ciarka.pl/?seed=12345&view=studio");
       const next = reseed();
-      expect(location.href).toBe(`https://ciarka.pl/?seed=${next}&view=sky`);
+      expect(location.href).toBe(`https://ciarka.pl/?seed=${next}&view=studio`);
     });
 
     it("drops only view on exit, keeping the seed that is on screen", async () => {
-      stubUrl("https://ciarka.pl/?view=sky&seed=7");
+      stubUrl("https://ciarka.pl/?view=studio&seed=7");
       const { setSkyView } = await import("./skyStore");
       setSkyView(true);
       setSkyView(false);
       expect(location.href).toBe("https://ciarka.pl/?seed=7");
     });
 
-    it("reads ?view=sky", async () => {
+    it("reads ?view=studio", async () => {
       const { skyViewRequested } = await import("./skyStore");
-      expect(skyViewRequested("?view=sky&seed=1")).toBe(true);
+      expect(skyViewRequested("?view=studio&seed=1")).toBe(true);
       expect(skyViewRequested("?seed=1")).toBe(false);
     });
   });

@@ -56,23 +56,23 @@ export function getSeed(): AuroraSeed {
   return seed;
 }
 
-// Sky view (SkyControls' full-screen sky) keeps `?view=sky&seed=N` in the
+// Aurora studio (SkyControls' full-screen sky) keeps `?view=studio&seed=N` in the
 // address bar, so the URL is always a link to exactly what is on screen.
 let skyView = false;
 
-// `?view=sky` asks for the page to open straight into sky view.
+// `?view=studio` asks for the page to open straight into the studio.
 export function skyViewRequested(search: string): boolean {
   try {
-    return new URLSearchParams(search).get("view") === "sky";
+    return new URLSearchParams(search).get("view") === "studio";
   } catch {
     return false;
   }
 }
 
 // Keeps the address bar from contradicting the canvas (other parameters and
-// the hash are kept). In sky view the URL is `?view=sky&seed=<current>`.
-// Leaving sky view drops only `view`: `seed` still describes the canvas.
-// Outside sky view, a visitor who arrived on `?seed=N` and then changes the
+// the hash are kept). In the studio the URL is `?view=studio&seed=<current>`.
+// Leaving the studio drops only `view`: `seed` still describes the canvas.
+// Outside the studio, a visitor who arrived on `?seed=N` and then changes the
 // sky is looking at a sky the URL no longer describes, so `seed` is dropped.
 // replaceState, not pushState: this isn't a navigation, and Back should
 // still leave the page.
@@ -81,7 +81,7 @@ function syncUrl(seedChanged: boolean): void {
   try {
     const url = new URL(location.href);
     if (skyView) {
-      url.searchParams.set("view", "sky");
+      url.searchParams.set("view", "studio");
       url.searchParams.set("seed", String(getSeed()));
     } else {
       url.searchParams.delete("view");

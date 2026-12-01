@@ -264,7 +264,7 @@ export function AuroraGallery({
                   onClick={() => onOpenSkyView(selected.seed)}
                   className={buttonClass}
                 >
-                  open in sky view
+                  open in aurora studio
                 </button>
               )}
               <div className="flex flex-wrap gap-2">

@@ -6,7 +6,7 @@ import "./index.css";
 import App from "./App.tsx";
 import { skyViewRequested } from "./lib/skyStore";
 
-// `?view=sky` opens straight into sky view (SkyControls reads the
+// `?view=studio` opens straight into the aurora studio (SkyControls reads the
 // attribute as its initial state). Set before the first render so the page
 // never flashes in and then fades out. Reduced motion has no live sky to
 // show, so it gets the normal page.

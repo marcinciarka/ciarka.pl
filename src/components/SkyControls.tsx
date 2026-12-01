@@ -51,13 +51,12 @@ export function SkyControls() {
   const mintActive = useSyncExternalStore(subscribeMintActive, isMintActive);
 
   const [spinning, setSpinning] = useState(false);
-  // Sky view (called theatre in the code and CSS): the rest of the page
+  // Aurora studio (called theatre in the code and CSS): the rest of the page
   // fades out (the data-theatre rules in index.css), leaving the sky and the
-  // sky-view toolbar. Entered from the sky-view pill, the showcase card, a
-  // gallery aurora, `?view=sky` (main.tsx sets data-theatre before the first
-  // paint so the page never flashes), or three "new aurora" clicks without
-  // the mouse leaving the button. Entering never changes the sky. It stays
-  // on until the exit button or Escape.
+  // studio's bottom bar. Entered from the corner button, the showcase card, a
+  // gallery aurora, or `?view=studio` (main.tsx sets data-theatre before the
+  // first paint so the page never flashes). Entering never changes the sky.
+  // It stays on until the close button or Escape.
   const [theatre, setTheatre] = useState(() =>
     document.documentElement.hasAttribute("data-theatre"),
   );
@@ -67,7 +66,6 @@ export function SkyControls() {
   // The sky-view gallery button waits for the current fade (see the effect
   // further down).
   const [galleryPending, setGalleryPending] = useState(false);
-  const hoverClicksRef = useRef(0);
   // Slideshow: back-to-back fades, so the sky never stops changing.
   const [playing, setPlaying] = useState(false);
   const exportDialogRef = useRef<HTMLDialogElement>(null);
@@ -264,7 +262,7 @@ export function SkyControls() {
     });
   }, [theatre, scrollToHeroThen]);
 
-  // Gallery "open in sky view": load that aurora, then enter.
+  // Gallery "open in aurora studio": load that aurora, then enter.
   const openInSkyView = useCallback(
     (seed: number) => {
       loadSky(seed);
@@ -329,15 +327,12 @@ export function SkyControls() {
     });
   }, [liveSky, reducedMotion]);
 
-  const galleryLabel = "mint your own · view gallery";
-
   const exitTheatre = useCallback(() => {
     setTheatre(false);
     setPlaying(false);
     // Otherwise a gallery requested just before exit opens on the normal
     // page once the fade settles.
     setGalleryPending(false);
-    hoverClicksRef.current = 0;
   }, []);
 
   // Read by the Escape handler below, which listens in the capture phase so
@@ -361,7 +356,7 @@ export function SkyControls() {
       .map((el) => el as HTMLElement);
     for (const el of hidden) el.inert = true;
     const onKey = (e: KeyboardEvent) => {
-      // Escape inside a dialog closes that dialog, not sky view.
+      // Escape inside a dialog closes that dialog, not the studio.
       if (e.key !== "Escape") return;
       if (exportDialogRef.current?.open || openRef.current) return;
       exitTheatre();
@@ -380,13 +375,13 @@ export function SkyControls() {
     };
   }, [theatre, exitTheatre]);
 
-  // No live sky (reduced motion, or WebGL failing after `?view=sky` already
-  // entered): there is nothing to show, so leave sky view.
+  // No live sky (reduced motion, or WebGL failing after `?view=studio` already
+  // entered): there is nothing to show, so leave the studio.
   useEffect(() => {
     if (theatre && !liveSky) exitTheatre();
   }, [theatre, liveSky, exitTheatre]);
 
-  // The gallery button in sky view pauses play and opens the gallery once
+  // The studio gallery button opens the gallery once
   // the current fade settles (the mint segment must not open mid-crossfade).
   useEffect(() => {
     if (!galleryPending || spinning) return;
@@ -405,165 +400,171 @@ export function SkyControls() {
 
   return (
     <>
-      {/* Absolute, not fixed: the pills belong to the top of the page next to
-          the hero they act on, and scroll away with it instead of following the
-          reader down over the content. No positioned ancestor, so this resolves
-          against the initial containing block. */}
-      <div
-        data-theatre-keep
-        // Wraps on narrow screens: in sky view the row holds five controls.
-        className="absolute top-4 right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-2"
-      >
-        {theatre && (
-          <button
-            type="button"
-            onClick={exitTheatre}
-            aria-label="Exit sky view"
-            title="Exit (Esc)"
-            className={`${iconPillClass} transition-opacity duration-800 starting:opacity-0`}
-          >
-            <span aria-hidden="true">✕</span>
-          </button>
-        )}
-        {CONTRACT_DEPLOYED && (
-          <button
-            ref={galleryTriggerRef}
-            type="button"
-            // `spinning` too, not just `open`: this pill is the only route to
-            // the mint segment, and entering it mid-crossfade would freeze a
-            // snapshot of two blended skies against one seed. The original
-            // MintButton carried the same `disabled={spinning}` guard. In
-            // sky view the click pauses play and waits for the fade instead
-            // (galleryPending), since play keeps `spinning` true.
-            disabled={theatre ? open || galleryPending : open || spinning}
-            onClick={() => {
-              track("gallery-open", { from: theatre ? "theatre" : "hero" });
-              if (theatre) {
-                setPlaying(false);
-                setGalleryPending(true);
-              } else {
-                openGallery(galleryTriggerRef.current);
-              }
-            }}
-            className={`${pillClass} text-ember`}
-          >
-            <span className="tabular-nums">
-              {theatre ? "gallery & mint" : galleryLabel}
-            </span>
-          </button>
-        )}
-        {theatre && (
-          // starting: fades the controls in on mount, in step with the page
-          // fading out around them.
-          <span className="flex items-center gap-2 transition-opacity duration-800 starting:opacity-0">
-            <button
-              type="button"
-              // Disabled mid-fade: the frame on screen is a blend of two
-              // skies, and while playing it is about to change anyway.
-              disabled={spinning || playing}
-              onClick={() => {
-                track("aurora-export-open");
-                setExportError(null);
-                exportDialogRef.current?.showModal();
-              }}
-              className={pillClass}
-            >
-              export
-            </button>
-            <button
-              type="button"
-              aria-pressed={playing}
-              aria-label={playing ? "Pause slideshow" : "Play slideshow"}
-              disabled={mintActive}
-              onClick={() => setPlaying((p) => !p)}
-              className={iconPillClass}
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 16 16"
-                className="h-3.5 w-3.5"
-                fill="currentColor"
-              >
-                {playing ? (
-                  <path d="M4 3h3v10H4zM9 3h3v10H9z" />
-                ) : (
-                  <path d="M4 2.5v11l9.5-5.5z" />
-                )}
-              </svg>
-            </button>
-          </span>
-        )}
-        {liveSky && !theatre && (
-          <button
-            type="button"
-            onClick={() => {
-              track("theatre-mode", { from: "hero" });
-              enterTheatre();
-            }}
-            aria-label="Open sky view"
-            title="Sky view"
-            className={iconPillClass}
-          >
-            {/* Corner brackets: "fill the screen". */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              className="h-3.5 w-3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            >
-              <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" />
-            </svg>
-          </button>
-        )}
-        {liveSky && (
-          // The hover is tracked on this wrapper, not the button: the button
-          // is disabled during every fade, and some browsers dispatch no
-          // mouse events to disabled controls.
-          <span
-            className="flex"
-            onMouseLeave={() => {
-              hoverClicksRef.current = 0;
-            }}
-          >
-            <button
-              type="button"
-              // Locked out for the length of the crossfade (a second click
-              // mid-fade would cut the transition short) and while a mint
-              // snapshot is frozen (seed-provenance guard above).
-              disabled={spinning || mintActive}
-              // Was a setTimeout(FADE_MS). That measured wall clock while the
-              // fade runs on the renderer's pause-adjusted clock, so once the
-              // hero scrolled out of view the lockout lifted on a sky still
-              // frozen mid-transition — and the mint path it guards would then
-              // capture the old image against the new seed. Wait for the fade
-              // itself instead (see startReseed / whenSkySettled).
-              onClick={() => {
-                track("new-aurora", { from: theatre ? "theatre" : "hero" });
-                startReseed();
-                hoverClicksRef.current += 1;
-                if (hoverClicksRef.current === 3 && !theatre) {
-                  track("theatre-mode", { from: "clicks" });
+      {!theatre && (
+        // Absolute, not fixed: the button belongs to the top of the page next
+        // to the hero it acts on, and scrolls away with it. No positioned
+        // ancestor, so this resolves against the initial containing block.
+        <div className="absolute top-0 right-0 z-40">
+          {/* A dark fade in this corner only, so the button reads on any sky. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 right-0 h-44 w-96 max-w-[100vw] bg-[radial-gradient(ellipse_at_top_right,rgba(3,6,12,0.75),rgba(3,6,12,0.35)_40%,transparent_72%)]"
+          />
+          <div className="relative p-4">
+            {liveSky ? (
+              <button
+                type="button"
+                onClick={() => {
+                  track("theatre-mode", { from: "hero" });
                   enterTheatre();
-                }
-              }}
-              className={pillClass}
-            >
-              <span
-                aria-hidden="true"
-                className={
-                  spinning ? "inline-block animate-spin" : "inline-block"
-                }
+                }}
+                className={pillClass}
               >
-                ✦
-              </span>
-              new aurora
-            </button>
-          </span>
-        )}
-      </div>
+                <span aria-hidden="true">✦</span>
+                aurora studio
+              </button>
+            ) : (
+              // No live sky to play with (reduced motion, no WebGL): the
+              // gallery is on-chain data and still works on its own.
+              CONTRACT_DEPLOYED && (
+                <button
+                  ref={galleryTriggerRef}
+                  type="button"
+                  disabled={open}
+                  onClick={() => {
+                    track("gallery-open", { from: "hero" });
+                    openGallery(galleryTriggerRef.current);
+                  }}
+                  className={`${pillClass} text-ember`}
+                >
+                  view gallery
+                </button>
+              )
+            )}
+          </div>
+        </div>
+      )}
+
+      {theatre && (
+        // Studio controls: one bar along the bottom, the corners stay empty.
+        // While the slideshow plays the bar folds into a single stop button
+        // at 30% opacity, back to full on hover or focus.
+        <div
+          data-theatre-keep
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]"
+        >
+          <div
+            className={`pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-xl border border-text/10 bg-ink/40 p-2 backdrop-blur-md transition-opacity duration-500 starting:opacity-0 ${
+              playing
+                ? "opacity-30 hover:opacity-100 focus-within:opacity-100"
+                : ""
+            }`}
+          >
+            {playing ? (
+              <button
+                type="button"
+                onClick={() => setPlaying(false)}
+                aria-label="Stop slideshow"
+                className={iconPillClass}
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 16 16"
+                  className="h-3 w-3"
+                  fill="currentColor"
+                >
+                  <path d="M3 3h10v10H3z" />
+                </svg>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={exitTheatre}
+                  aria-label="Close aurora studio"
+                  title="Close (Esc)"
+                  className={iconPillClass}
+                >
+                  <span aria-hidden="true">✕</span>
+                </button>
+                {CONTRACT_DEPLOYED && (
+                  <button
+                    ref={galleryTriggerRef}
+                    type="button"
+                    // The mint segment must not open mid-crossfade (it would
+                    // freeze a snapshot of two blended skies against one
+                    // seed), so the click waits for the fade to settle
+                    // (galleryPending) rather than being disabled.
+                    disabled={open || galleryPending}
+                    onClick={() => {
+                      track("gallery-open", { from: "theatre" });
+                      setGalleryPending(true);
+                    }}
+                    className={`${pillClass} text-ember`}
+                  >
+                    gallery & mint
+                  </button>
+                )}
+                <button
+                  type="button"
+                  // Disabled mid-fade: the frame on screen is a blend of two
+                  // skies.
+                  disabled={spinning}
+                  onClick={() => {
+                    track("aurora-export-open");
+                    setExportError(null);
+                    exportDialogRef.current?.showModal();
+                  }}
+                  className={pillClass}
+                >
+                  export
+                </button>
+                <button
+                  type="button"
+                  aria-label="Play slideshow"
+                  disabled={mintActive}
+                  onClick={() => setPlaying(true)}
+                  className={iconPillClass}
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    className="h-3.5 w-3.5"
+                    fill="currentColor"
+                  >
+                    <path d="M4 2.5v11l9.5-5.5z" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  // Locked out for the length of the crossfade (a second
+                  // click mid-fade would cut the transition short) and while
+                  // a mint snapshot is frozen (seed-provenance guard above).
+                  // Waits for the fade itself, not a timer, because the fade
+                  // runs on the renderer's pause-adjusted clock (see
+                  // startReseed / whenSkySettled).
+                  disabled={spinning || mintActive}
+                  onClick={() => {
+                    track("new-aurora", { from: "theatre" });
+                    startReseed();
+                  }}
+                  className={pillClass}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={
+                      spinning ? "inline-block animate-spin" : "inline-block"
+                    }
+                  >
+                    ✦
+                  </span>
+                  new aurora
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Both buttons go through exportAurora, which does not render
           anything yet. Native <dialog> gives the focus trap, Escape and the
@@ -667,7 +668,7 @@ export function SkyControls() {
               active={segment === "gallery"}
               canLoadSky={liveSky}
               onLoadSky={loadSky}
-              // Already in sky view, "load this aurora" does the same thing.
+              // Already in the studio, "load this aurora" does the same thing.
               onOpenSkyView={theatre ? undefined : openInSkyView}
               cacheEpoch={cacheEpoch}
             />
