@@ -12,11 +12,48 @@ import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 import { findBrowser } from "./find-browser.mjs";
+import { parseOverflow, withFitProbe } from "./cv-fit.mjs";
 import { runnerImport } from "vite";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = join(ROOT, "public");
 const CV_DIR = join(ROOT, "src", "cv");
+
+// Loads the page with the fit probe and fails if it runs past one A4 page.
+function checkFits(browser, html, file) {
+  const work = mkdtempSync(join(tmpdir(), "cv-fit-"));
+  const page = join(work, "cv.html");
+  writeFileSync(page, withFitProbe(html));
+  try {
+    const dom = execFileSync(
+      browser,
+      [
+        "--headless=new",
+        "--dump-dom",
+        `--user-data-dir=${join(work, "profile")}`,
+        "--allow-file-access-from-files",
+        "--virtual-time-budget=3000",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-component-update",
+        "--disable-background-networking",
+        pathToFileURL(page).href,
+      ],
+      {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 60_000,
+        killSignal: "SIGKILL",
+      },
+    );
+    const overflow = parseOverflow(dom);
+    if (overflow > 0) {
+      throw new Error(`${file} overflows one page by ${overflow}px`);
+    }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
 
 function printPdf(browser, html, out) {
   const work = mkdtempSync(join(tmpdir(), "cv-chrome-"));
@@ -63,6 +100,8 @@ const [{ module: content }, { module: page }] = await Promise.all([
 const baseHref = pathToFileURL(CV_DIR).href + "/";
 const browser = findBrowser();
 for (const cv of content.variants) {
-  printPdf(browser, page.renderCv(cv, baseHref), join(PUBLIC, cv.file));
+  const html = page.renderCv(cv, baseHref);
+  checkFits(browser, html, cv.file);
+  printPdf(browser, html, join(PUBLIC, cv.file));
   console.log(`wrote public/${cv.file}`);
 }

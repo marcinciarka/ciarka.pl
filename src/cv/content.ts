@@ -57,7 +57,7 @@ const core = [
 const availability = [
   "Remote · CET",
   "B2B contract",
-  "Available now; staying on at Supersmooth as co-owner and advisor, a few hours a week",
+  "Available now",
 ];
 const education = ["BA, Advertising Photography\nWarszawska Szkoła Reklamy"];
 const languages = ["Polish — native · English — professional"];
@@ -69,6 +69,14 @@ const softax: Job = {
   body: "Regulated enterprise work: vehicle-leasing applications for a major automotive group, retail banking front-ends for two banks, and their back-office tools.",
 };
 
+const jaksietumieszka: Project = {
+  name: "Jak się tu mieszka?",
+  link: "jaksietumieszka.pl",
+  href: "https://jaksietumieszka.pl/",
+  body: "Plain-language reports on what living at any address in seven Polish cities is like, built from public data the site keeps its own copies of. Polish, English and Ukrainian. Sole owner; first version in 8 days.",
+  tags: ["TypeScript", "React", "MapLibre GL", "Fastify", "SQLite"],
+};
+
 const shared = { name: "Marcin Ciarka", contact, core, availability, education, languages };
 
 export const variants: CvContent[] = [
@@ -77,11 +85,11 @@ export const variants: CvContent[] = [
     file: "marcin_ciarka_cv.pdf",
     role: ["Senior Full-Stack Engineer", "DeFi & Web3"],
     summary:
-      "Full-stack engineer, 10 years building for the web, the last four shipping production DeFi. Founding engineer and co-owner of Supersmooth, where I started the codebase, built product with a four-engineer team, and own most of production infrastructure. I take repositories from empty to production.",
+      "Full-stack engineer, 10 years building for the web, the last four shipping production DeFi. I take repositories from empty to production and operate them after launch: auth, admin tooling, data pipelines, CI, and the incidents.",
     skills: {
       title: "Web3",
       items: [
-        "Viem · Wagmi v2 · WalletConnect v2",
+        "viem · wagmi · WalletConnect v2",
         "Safe smart accounts · EIP-1559",
         "Ponder indexers · Chainlink feeds",
         "BigNumber.js precision math",
@@ -90,40 +98,37 @@ export const variants: CvContent[] = [
     },
     experience: [
       {
-        dates: "Dec 2025 — now",
-        title: "Founding Engineer & Co-owner",
-        org: "Supersmooth",
-        items: [
-          {
-            name: "Product",
-            body: "Started the codebase; wrote ~48% of 1,648 commits on a four-engineer team. Self-custodial earn / borrow / multiply / perps on Safe accounts, four chains, seven lending protocols; PnL from entry prices read at each event's block.",
-          },
-          {
-            name: "Infrastructure",
-            body: "Owned most of production: Postgres (Kysely), all CI (5-shard tests), releases that redeploy only changed services, prod-seeded staging (indexer backfill 60 h to 20 min).",
-          },
-          {
-            name: "Data & AI",
-            body: "Indexer redeploy and reindex workflows; market data for ~15 protocols; scheduled risk jobs; OAuth MCP server giving AI agents read-only rates, portfolios and risk.",
-          },
-        ],
-      },
-      {
         dates: "2022 — Aug 2026",
         title: "Senior Full-Stack Engineer",
         org: "Summer.fi (formerly Oasis.app)",
         items: [
           {
-            name: "Lazy Summer Protocol",
-            body: "Co-built the Earn app from empty repo to production as TVL approached $200M, main contributor from 2025; vault simulation engine; institutional vault admin dashboard and its auth (Cognito, RBAC, TOTP MFA).",
+            name: "Lazy Summer Earn",
+            body: "Built the app from its first commit in 2024 and worked on it until the 2026 wind-down; TVL peaked near $200M. Built the static exit app now serving summer.fi.",
           },
           {
-            name: "Summer.fi Pro",
-            body: "Multi-protocol Borrow / Multiply / Earn suite onto Layer 2; trigger cross-validation for Stop-Loss, Auto-Buy and Auto-Sell; typed runtime config used during incidents; dependency cleanup across 1,497 files.",
+            name: "Institutional dashboard",
+            body: "Owned it: the UI, AWS Cognito user accounts and two-factor authentication.",
+          },
+          {
+            name: "Production fixes",
+            body: "Built maintenance mode during an incident to contain it; closed a gap that let one institution reach another's data; fixed vaults showing 0% APY within two hours; same-night fix when Aave 3.2 broke reads.",
+          },
+          {
+            name: "Automation",
+            body: "Worked on the automation frontend in 2024: Stop-Loss, trailing Stop-Loss, partial take-profit; built the Morpho Blue automation end to end.",
+          },
+          {
+            name: "Platform",
+            body: "Worked on the Spark, Sky and Aave V3 on Base integrations; rewrote the runtime config as a typed generator; split types out of ~1,500 files to break circular imports.",
+          },
+          {
+            name: "Reviews",
+            body: "Reviewed 515 colleagues' pull requests, about as many as I wrote.",
           },
           {
             name: "Oasis.app",
-            body: "Grew Maker-native vaults into a multi-protocol product; first Spark Lend frontend integration; Aave stETH/ETH yield engines.",
+            body: "Aave Earn and Multiply frontend, including a one-step open you can simulate without a wallet; Product Hub data backend; Next.js 13 upgrade; network switcher for Layer 2.",
           },
         ],
       },
@@ -131,18 +136,19 @@ export const variants: CvContent[] = [
     ],
     projects: [
       {
+        name: "Supersmooth",
+        link: "supersmooth.fi",
+        href: "https://supersmooth.fi/",
+        body: "Co-founded a self-custodial DeFi app. Set up a separate staging environment seeded from production data (indexer backfill ~60 h to ~20 min); split unit tests across five runners (~15 to ~4 min); measured the market-data pipeline before rebuilding it (6,204 to 1,206 RPC requests per run); built a read-only MCP server for AI agents.",
+        tags: ["TypeScript", "PostgreSQL", "Ponder", "Render", "GitHub Actions"],
+      },
+      jaksietumieszka,
+      {
         name: "ChainVibe",
         link: "chainvi.be",
         href: "https://chainvi.be/",
         body: "Multi-tenant on-chain event streaming: one server-side WebSocket fanned out to every client, with RPC failover, tx dedupe and Postgres-persisted metrics. Published as @chainvibe/components.",
         tags: ["Bun", "viem", "WebSockets", "PostgreSQL", "React"],
-      },
-      {
-        name: "Summer Resonance",
-        link: "resonance.summer.fi",
-        href: "https://resonance.summer.fi/",
-        body: "Live protocol telemetry you can hear: deposits, withdrawals and TVL mapped to a generative Web Audio soundscape with WebGL animation.",
-        tags: ["Next.js", "TypeScript", "Web Audio", "WebGL"],
       },
     ],
   },
@@ -151,7 +157,7 @@ export const variants: CvContent[] = [
     file: "marcin_ciarka_cv_nondefi.pdf",
     role: ["Senior Full-Stack Engineer", "Frontend Architecture & Platform"],
     summary:
-      "Full-stack engineer, 10 years building for the web, the last four in fintech. Founding engineer and co-owner of Supersmooth, where I started the codebase, built product with a four-engineer team, and own most of production infrastructure. I take repositories from empty to production.",
+      "Full-stack engineer, 10 years building for the web, the last four in fintech. I take repositories from empty to production and operate them after launch: auth, admin tooling, data pipelines, CI, and the incidents.",
     skills: {
       title: "Practice",
       items: [
@@ -164,40 +170,37 @@ export const variants: CvContent[] = [
     },
     experience: [
       {
-        dates: "Dec 2025 — now",
-        title: "Founding Engineer & Co-owner",
-        org: "Supersmooth",
-        items: [
-          {
-            name: "Product",
-            body: "Started the codebase; wrote ~48% of 1,648 commits on a four-engineer team. Self-custodial investing on smart-contract accounts, seven lending providers; PnL from entry prices read at each event's block.",
-          },
-          {
-            name: "Infrastructure",
-            body: "Owned most of production: Postgres (Kysely), all CI (5-shard tests), releases that redeploy only changed services, prod-seeded staging (data backfill 60 h to 20 min).",
-          },
-          {
-            name: "Data & AI",
-            body: "Event-indexer redeploy and reindex workflows; market data for ~15 providers; scheduled risk jobs; OAuth MCP server giving AI agents read-only rates, portfolios and risk.",
-          },
-        ],
-      },
-      {
         dates: "2022 — Aug 2026",
         title: "Senior Full-Stack Engineer",
         org: "Summer.fi (formerly Oasis.app)",
         items: [
           {
             name: "Savings product",
-            body: "Co-built from empty repo to production as assets under management approached $200M, main contributor from 2025; yield simulation engine; institutional admin dashboard and its auth (Cognito, RBAC, TOTP MFA).",
+            body: "Built the app from its first commit in 2024 and worked on it until the 2026 wind-down; assets peaked near $200M. Built the static exit app now serving the main domain.",
           },
           {
-            name: "Pro platform",
-            body: "Borrow / leverage / savings suite on a new infrastructure tier; trigger cross-validation for stop-loss and rebalancing; typed runtime config used during incidents; dependency cleanup across 1,497 files.",
+            name: "Institutional dashboard",
+            body: "Owned it: the UI, AWS Cognito user accounts and two-factor authentication.",
+          },
+          {
+            name: "Production fixes",
+            body: "Built maintenance mode during an incident to contain it; closed a gap that let one client reach another's data; fixed a zero-yield display bug within two hours; same-night fix when a partner's upgrade broke reads.",
+          },
+          {
+            name: "Automation",
+            body: "Worked on the risk-automation frontend in 2024: stop-loss, trailing stop-loss, partial take-profit; built one lending partner's automation end to end.",
+          },
+          {
+            name: "Platform",
+            body: "Worked on two partner integrations and a new network; rewrote the runtime config as a typed generator; split types out of ~1,500 files to break circular imports.",
+          },
+          {
+            name: "Reviews",
+            body: "Reviewed 515 colleagues' pull requests, about as many as I wrote.",
           },
           {
             name: "Core app",
-            body: "Grew a single-provider product into a multi-provider platform; first integrations for two new lending partners and their yield engines.",
+            body: "Frontend for two new product lines, including a one-step open you can simulate before connecting; a cached product-data backend; Next.js 13 upgrade; network switcher for a multi-network launch.",
           },
         ],
       },
@@ -205,18 +208,19 @@ export const variants: CvContent[] = [
     ],
     projects: [
       {
+        name: "Supersmooth",
+        link: "supersmooth.fi",
+        href: "https://supersmooth.fi/",
+        body: "Co-founded a self-custodial investing app. Set up a separate staging environment seeded from production data (event backfill ~60 h to ~20 min); split unit tests across five runners (~15 to ~4 min); measured the market-data pipeline before rebuilding it (6,204 to 1,206 node requests per run); built a read-only MCP server for AI agents.",
+        tags: ["TypeScript", "PostgreSQL", "Event indexing", "Render", "GitHub Actions"],
+      },
+      jaksietumieszka,
+      {
         name: "ChainVibe",
         link: "chainvi.be",
         href: "https://chainvi.be/",
         body: "Multi-tenant live event streaming: one server-side WebSocket fanned out to every client, with failover, dedupe and Postgres-persisted metrics. Published as an npm component library.",
         tags: ["Bun", "WebSockets", "PostgreSQL", "React"],
-      },
-      {
-        name: "Resonance",
-        link: "resonance.summer.fi",
-        href: "https://resonance.summer.fi/",
-        body: "Live product telemetry you can hear: deposits, withdrawals and balances mapped to a generative Web Audio soundscape with WebGL animation.",
-        tags: ["Next.js", "TypeScript", "Web Audio", "WebGL"],
       },
     ],
   },

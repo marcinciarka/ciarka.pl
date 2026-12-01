@@ -47,7 +47,7 @@ export const identity: Identity = {
   name: "Marcin Ciarka",
   role: "Senior Web3 Full-Stack Engineer",
   pitch:
-    "Ten years building for the web, four of them shipping production DeFi: frontends, backends, the infrastructure they run on, and the risk automation that keeps positions safe.",
+    "Ten years building for the web, four of them in production DeFi. I take systems from an empty repository to production, then keep them running.",
   location: "Poland · remote (CET)",
   availability:
     "Open to senior and founding-engineer roles - Web3, full-stack, product engineering",
@@ -98,7 +98,7 @@ export const contactLinks: ContactLink[] = [
   },
   {
     icon: "cv",
-    label: "Download CV",
+    label: "View CV",
     value: "marcin_ciarka_cv.pdf",
     href: identity.cvUrl,
     accent: true,
@@ -151,6 +151,34 @@ export type Showcase = {
 
 export const showcases: Showcase[] = [
   {
+    id: "jaksietumieszka",
+    name: "Jak się tu mieszka?",
+    tagline: "What living at any address in seven Polish cities is like",
+    description:
+      "Pick any spot in seven Polish cities and get a plain-language report on what living there is like. The facts are spread over many public portals, so the site keeps its own copies of that public data, and a typical report needs no outside request. I designed it and run it alone, and I used AI coding agents for much of the implementation.",
+    highlights: [
+      "A typical report takes under a second, with no outside request",
+      "Walking times follow the street network",
+      "Every score is simple arithmetic, and rules write the verdict",
+      "First version in 8 days, now in Polish, English and Ukrainian",
+    ],
+    tech: [
+      "TypeScript",
+      "React",
+      "MapLibre GL",
+      "Node.js",
+      "Fastify",
+      "SQLite",
+      "Docker",
+    ],
+    liveUrl: "https://jaksietumieszka.pl/",
+    image: "/case-studies/jaksietumieszka/still.webp",
+    imageAlt:
+      "A map of Warsaw covered in a colour grid, blue where living conditions score well and red where they score poorly. A side panel ranks districts, with Śródmieście first at 79, then Ochota at 74 and Wola at 71.",
+    caseStudyUrl: "/jaksietumieszka/",
+    status: "live",
+  },
+  {
     id: "aurora",
     kind: "aurora",
     name: "Aurora, on-chain",
@@ -170,31 +198,19 @@ export const showcases: Showcase[] = [
     status: "live",
   },
   {
-    id: "jaksietumieszka",
-    name: "Jak się tu mieszka?",
-    tagline: "What living at any address in Warsaw or Kraków is like",
+    id: "supersmooth",
+    name: "Supersmooth",
+    tagline: "A self-custodial DeFi app I co-founded",
     description:
-      "Pick any spot in Warsaw or Kraków and get a plain-language report on what living there is like. The facts are spread over a dozen public portals, so the site keeps its own copies of that public data, and a typical report needs no outside request. I designed it and run it alone, and I used AI coding agents for much of the implementation.",
+      "An all-in-one, self-custodial DeFi app: earn, borrow, multiply, loop yields and trade perps, and each user gets their own Safe smart account. I co-founded it.",
     highlights: [
-      "A typical report takes under a second, with no outside request",
-      "Walking times follow the street network",
-      "Every score is simple arithmetic, and rules write the verdict",
-      "First version in 8 days, live in Polish and English",
+      "Separate staging environment, seeded from production data: indexer backfill ~60 h to ~20 min",
+      "Unit tests split across five parallel runners: ~15 min to ~4",
+      "Market-data pipeline measured before rebuilding: 6,204 to 1,206 RPC requests per run",
+      "Read-only MCP server so AI agents can see rates, portfolios and risk",
     ],
-    tech: [
-      "TypeScript",
-      "React",
-      "MapLibre GL",
-      "Node.js",
-      "Fastify",
-      "SQLite",
-      "Docker",
-    ],
-    liveUrl: "https://jaksietumieszka.pl/",
-    image: "/case-studies/jaksietumieszka/still.webp",
-    imageAlt:
-      "A map of Warsaw covered in a colour grid, blue where living conditions score well and red where they score poorly. A side panel ranks districts, with Śródmieście first at 79, then Ochota at 74 and Wola at 71.",
-    caseStudyUrl: "/jaksietumieszka/",
+    tech: ["TypeScript", "Next.js", "PostgreSQL", "Ponder", "viem", "Render"],
+    liveUrl: "https://supersmooth.fi/",
     status: "live",
   },
   {
@@ -206,7 +222,7 @@ export const showcases: Showcase[] = [
     highlights: [
       "Per-customer configs, master-key auth and an admin panel",
       "RPC failover and tx-hash dedupe on ingest",
-      "Per-minute metrics persisted to Postgres with Kysely migrations",
+      "Per-minute event counts flushed to Postgres, with Kysely migrations",
       "Published npm package: @chainvibe/components",
     ],
     tech: ["Bun", "viem", "WebSockets", "PostgreSQL", "React", "npm library"],
@@ -269,41 +285,11 @@ export type WorkEntry = {
 
 export const work: WorkEntry[] = [
   {
-    period: "Dec 2025 - present",
-    company: "Supersmooth",
-    role: "Founding Engineer & Co-owner",
-    summary:
-      "I'm the founding engineer and a co-owner of Supersmooth, an all-in-one, self-custodial DeFi app: earn, borrow, multiply, loop yields and trade perps across Ethereum, Base, Arbitrum and Robinhood Chain, with every position held in the user's own Safe smart account. I started the codebase and wrote nearly half of the commits on a four-engineer team, across the product and the SDK. I also built most of what keeps it running in production: the databases, CI, the release pipeline, the staging environment and the indexer deployments.",
-    links: [{ label: "supersmooth.fi", href: "https://supersmooth.fi/" }],
-    details: [
-      {
-        lead: "CI and releases",
-        text: "— five-shard test matrix on every push; semver releases redeploy only the services a change touches.",
-      },
-      {
-        lead: "Staging environment",
-        text: "— split from prod with a prod-seeded ingest database: indexer backfill cut from ~60 hours to ~20 minutes.",
-      },
-      {
-        lead: "Databases and indexer ops",
-        text: "— app Postgres on Kysely; scripted indexer redeploy and full reindex; scheduled product and liquidation-risk jobs.",
-      },
-      {
-        lead: "Product and SDK",
-        text: "— earn, borrow, multiply across seven lending protocols; PnL from entry prices read at each event's block.",
-      },
-      {
-        lead: "MCP server for AI agents",
-        text: "— OAuth sign-in, read-only tools for rates, portfolios, risk and products.",
-      },
-    ],
-  },
-  {
     period: "2024 - Aug 2026",
     company: "Lazy Summer Protocol · Summer.fi",
     role: "Senior Full-Stack Engineer",
     summary:
-      "The Lazy Summer Earn app, built from an empty repository to production alongside Summer.fi Pro by the same team. I co-built it in 2024 as TVL approached $200M and was its main contributor from 2025. I also built the institutional side: a vault admin dashboard and the auth system behind it. Summer.fi wound down in 2026; the monorepo stays public.",
+      "The Lazy Summer Earn app and the institutional dashboard next to it. I built the Earn app from its first commit in 2024 and worked on it until the 2026 wind-down. TVL peaked near $200M in October 2025. Across Summer.fi I reviewed 515 of my colleagues' pull requests, about as many as I wrote. Summer.fi wound down in 2026, and the monorepo stays public.",
     links: [
       {
         label: "public monorepo",
@@ -312,66 +298,74 @@ export const work: WorkEntry[] = [
     ],
     details: [
       {
-        lead: "Institutions auth",
-        text: "— AWS Cognito sessions, RBAC with admin management, TOTP MFA, Kysely/Postgres schema and migrations. Sole author.",
+        lead: "Institutional dashboard",
+        text: "— owned it: the UI, AWS Cognito user accounts and two-factor authentication.",
       },
       {
-        lead: "Institutional vault admin dashboard",
-        text: "— on-chain role admin, caps and fees, TVL/AUM/NAV charts, Safe admin transaction queue.",
+        lead: "Maintenance mode",
+        text: "— built during a production incident to contain it; it made later incidents easier to handle.",
       },
       {
-        lead: "Earn app",
-        text: "— vault views, deposit and withdraw, forecast charts, portfolio with rewards, server caching.",
+        lead: "Production fixes",
+        text: "— closed a gap that let one institution reach another's data; fixed vaults showing 0% APY within two hours.",
+      },
+      {
+        lead: "Wind-down exit app",
+        text: "— a static app now serving summer.fi, so users can withdraw and claim rewards.",
       },
     ],
   },
   {
-    period: "2023 - 2025",
+    period: "Jun 2023 - 2025",
     company: "Summer.fi Pro",
     role: "Senior Full-Stack Engineer",
     summary:
-      "The 2023 rebrand of Oasis.app to Summer.fi and the consolidation that followed. I took the multi-protocol Borrow / Multiply / Earn suite onto Layer 2, brought Morpho Blue's isolated markets in, and built the risk-automation layer that lets several triggers guard one position without colliding. I also cleaned up the codebase underneath it and rewrote the runtime configuration the frontends read.",
+      "The 2023 rebrand of Oasis.app to Summer.fi and the multi-protocol Borrow / Multiply / Earn app after it. I worked on the Spark, Sky and Aave V3 on Base integrations and the 2024 automation frontend, and rewrote the runtime configuration the frontends read.",
     details: [
       {
-        lead: "Trigger cross-validation",
-        text: "— concurrent Stop-Loss, Auto-Buy and Auto-Sell can never collide or commit an impossible LTV.",
+        lead: "Automation frontend",
+        text: "— worked on it in 2024: Stop-Loss, trailing Stop-Loss, partial take-profit; built the Morpho Blue automation end to end.",
       },
       {
         lead: "Runtime configuration",
-        text: "— rewritten as a typed TypeScript/Bun generator published to S3; used for production maintenance mode during incidents.",
+        text: "— rewrote it as a typed TypeScript/Bun generator published to S3; it later carried maintenance mode and feature switches.",
       },
       {
-        lead: "Architecture cleanup",
-        text: "— removed circular dependencies across 1,497 files, split the app context, added bundle-analysis CI.",
+        lead: "Codebase cleanup",
+        text: "— split types out of ~1,500 files to break circular imports, split the app context, added bundle-analysis CI.",
       },
       {
-        lead: "Wallet infrastructure",
-        text: "— WalletConnect v2 via Web3Onboard, EIP-1559 transactions, Gnosis Safe iframe fixes.",
+        lead: "Aave 3.2 upgrade",
+        text: "— broke e-mode reads; temporary fix and release the same night, refactor within a week.",
       },
     ],
   },
   {
-    period: "2022 - 2023",
+    period: "Sep 2022 - Jun 2023",
     company: "Oasis.app",
     role: "Senior Full-Stack Engineer",
     summary:
-      "A Maker-native vault product growing into a multi-protocol one. I brought Aave in, shipped the first frontend integration for Spark Lend, built the automation that lets a position defend itself against liquidation, and kept the data layer quick enough to survive traffic spikes.",
+      "A Maker-native vault app growing into a multi-protocol one. I joined while Aave was being added and built much of its Earn and Multiply frontend, then moved to platform work: the Next.js 13 upgrade, the Product Hub's data backend and the groundwork for Layer 2.",
     details: [
       {
-        lead: "Stop-Loss margin",
-        text: "— triggers held 2.5% clear of each protocol's liquidation threshold.",
+        lead: "Aave Earn and Multiply",
+        text: "— open, manage, adjust and close screens; a one-step open you can simulate without a wallet.",
       },
       {
-        lead: "Spark Lend",
-        text: "— shipped the first frontend integration.",
+        lead: "Product Hub data",
+        text: "— a server-side cache in Postgres, filled by update handlers for Aave V2, Aave V3 and Maker.",
       },
       {
-        lead: "Aave stETH/ETH yield",
-        text: "— 7-day annualised yield engines, with queries initialised once in shared app context.",
+        lead: "Next.js 13 upgrade",
+        text: "— moved the app to Next.js 13, then fixed imports across ~250 files.",
       },
       {
-        lead: "Cached multi-network portfolio data",
-        text: "— rides out traffic spikes that would otherwise hit RPC rate limits.",
+        lead: "Layer 2 groundwork",
+        text: "— network switcher, per-network configuration and L2 product cards, used when Optimism launched.",
+      },
+      {
+        lead: "Swap widget",
+        text: "— shipped the LI.FI swap widget, with event tracking.",
       },
     ],
   },

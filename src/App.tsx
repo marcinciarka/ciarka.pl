@@ -125,7 +125,7 @@ export default function App() {
                 data-umami-event="hero-cv"
                 className="inline-flex items-center gap-2 rounded-full border border-ember/45 bg-ink/40 px-5 py-2.5 text-sm font-medium text-ember transition-colors hover:border-ember hover:bg-ember/12"
               >
-                Download CV
+                View CV
               </a>
             )}
           </div>

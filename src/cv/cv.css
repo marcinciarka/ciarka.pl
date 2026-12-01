@@ -84,16 +84,18 @@ main {
 .text { font-size: 11px; line-height: 1.5; color: var(--text); }
 
 .jobs { display: flex; flex-direction: column; gap: 12px; }
-.job { display: grid; grid-template-columns: 0.85in 1fr; column-gap: 14px; }
-.dates { font-size: 9px; font-weight: 500; color: var(--muted); padding-top: 2px; }
-.job-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.job-body.has-items { gap: 7px; }
+/* One text column: dates sit on the title row instead of in a column of
+   their own, and item names lead their bullet instead of taking a column. */
+.job { display: flex; flex-direction: column; gap: 2px; }
+.job.has-items { gap: 6px; }
+.job-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.dates { font-size: 9px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .org { font-weight: 400; color: var(--muted); }
-.items { display: flex; flex-direction: column; gap: 5px; }
-.item { display: grid; grid-template-columns: 1.15in 1fr; column-gap: 12px; }
+.items { margin: 0; padding-left: 12px; display: flex; flex-direction: column; gap: 4px; }
+.item::marker { color: var(--accent); }
 .item-name { font-weight: 600; color: var(--accent); }
 
-.projects { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.projects { display: flex; flex-direction: column; gap: 10px; }
 .project { display: flex; flex-direction: column; gap: 4px; }
 .project-link { font-size: 9px; font-weight: 500; color: var(--accent); }
 .tags { font-size: 8.5px; color: var(--muted); }

@@ -152,6 +152,42 @@ function ShowcaseCard({
   );
 }
 
+// The one link a small block carries: the write-up if there is one, the
+// recording when the live product has gone quiet, otherwise the live site.
+export function blockLink(showcase: Showcase): { label: string; href: string } {
+  if (showcase.caseStudyUrl) {
+    return { label: "Case study", href: showcase.caseStudyUrl };
+  }
+  if (showcase.status === "archived" && showcase.recording) {
+    return { label: "Recording", href: showcase.recording };
+  }
+  return { label: "Live site", href: showcase.liveUrl ?? "/" };
+}
+
+function ShowcaseBlock({ showcase }: { showcase: Showcase }) {
+  const link = blockLink(showcase);
+  const external = !link.href.startsWith("/") || link.href.startsWith("/recordings/");
+  return (
+    <div className="glass flex flex-col rounded-2xl p-6">
+      <h3 className="font-display text-xl font-medium tracking-tight text-text">
+        {showcase.name}
+      </h3>
+      <p className="mt-1 flex-1 text-sm text-muted">{showcase.tagline}</p>
+      <a
+        href={link.href}
+        target={external ? "_blank" : undefined}
+        rel={external ? "noreferrer" : undefined}
+        data-umami-event="showcase-link"
+        data-umami-event-project={showcase.name}
+        data-umami-event-target={link.label.toLowerCase()}
+        className="mt-4 self-start font-medium text-ember transition-opacity hover:opacity-80"
+      >
+        {link.label} →
+      </a>
+    </div>
+  );
+}
+
 // Three of the aurora card's four actions (gallery, Basescan, OpenSea) need a
 // deployed contract to point at; showing it with those links dead would
 // mislead rather than degrade, so the whole card is dropped until deploy.
@@ -160,6 +196,7 @@ const visibleShowcases = showcases.filter(
 );
 
 export function Showcases() {
+  const [featured, ...rest] = visibleShowcases;
   return (
     <section
       id="showcases"
@@ -170,15 +207,14 @@ export function Showcases() {
         id="showcases-heading"
         className="font-display text-[clamp(1.75rem,3.5vw,2.75rem)] font-medium tracking-tight text-text"
       >
-        Live demos
+        Projects
       </h2>
-      <div className="mt-16 space-y-24">
-        {visibleShowcases.map((showcase, i) => (
-          <ShowcaseCard
-            key={showcase.id}
-            showcase={showcase}
-            reversed={i % 2 === 1}
-          />
+      <div className="mt-16">
+        <ShowcaseCard showcase={featured} reversed={false} />
+      </div>
+      <div className="mt-16 grid gap-4 sm:grid-cols-2">
+        {rest.map((showcase) => (
+          <ShowcaseBlock key={showcase.id} showcase={showcase} />
         ))}
       </div>
     </section>

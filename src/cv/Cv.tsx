@@ -34,25 +34,25 @@ function SideSection({
 
 function JobEntry({ job }: { job: Job }) {
   return (
-    <div className="job">
-      <div className="dates">{job.dates}</div>
-      <div className={job.items ? "job-body has-items" : "job-body"}>
+    <div className={job.items ? "job has-items" : "job"}>
+      <div className="job-head">
         <div className="title">
           {job.title} <span className="org">· {job.org}</span>
         </div>
-        {job.items ? (
-          <div className="items text">
-            {job.items.map((item) => (
-              <div className="item" key={item.name}>
-                <span className="item-name">{item.name}</span>{" "}
-                <span>{item.body}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text">{job.body}</div>
-        )}
+        <div className="dates">{job.dates}</div>
       </div>
+      {job.items ? (
+        <ul className="items text">
+          {job.items.map((item) => (
+            <li className="item" key={item.name}>
+              <strong className="item-name">{item.name}</strong>{" "}
+              <span>{item.body}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="text">{job.body}</div>
+      )}
     </div>
   );
 }

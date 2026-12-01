@@ -19,6 +19,20 @@ const decode = (html: string) =>
     .replaceAll("&#x27;", "'")
     .replaceAll("&amp;", "&");
 
+// Same claims content.test.ts bans from the site; the CV is a separate corpus.
+const BANNED = [
+  /Dec 2025/i,
+  /1,648|48%/,
+  /risk-automation layer|can never collide/i,
+  /Gnosis Safe iframe/i,
+  /Wagmi v2/i, // no wagmi v2 migration in git
+  // Disproved by the primary-source audit (job-tracker/docs/job-hunt/claims-ledger.md).
+  /11 to ~3 min|11 min to about 3/i,
+  /approached \$200M|main contributor from 2025\b/i,
+  /Sole author/i,
+  /Stop-Loss automation\.?$|first Spark/i,
+];
+
 describe.each(variants.map((v) => [v.file, v] as const))("%s", (_, cv) => {
   const html = decode(renderCv(cv, "file:///cv/"));
   // `file` names the output PDF; it's not page copy.
@@ -30,4 +44,28 @@ describe.each(variants.map((v) => [v.file, v] as const))("%s", (_, cv) => {
       .filter((s) => !html.includes(s));
     expect(missing).toEqual([]);
   });
+
+  it("renders job items as a bulleted list", () => {
+    expect(html).toMatch(/<ul class="items[^"]*"><li class="item">/);
+  });
+
+  it("contains no banned claim", () => {
+    const corpus = JSON.stringify(copy);
+    for (const pattern of BANNED) expect(corpus).not.toMatch(pattern);
+  });
+
+  it("lists Supersmooth, jaksietumieszka, ChainVibe as projects", () => {
+    expect(cv.projects.map((p) => p.name)).toEqual([
+      "Supersmooth",
+      "Jak się tu mieszka?",
+      "ChainVibe",
+    ]);
+  });
+});
+
+it("keeps DeFi protocol names out of the non-DeFi variant", () => {
+  const nondefi = variants.find((v) => v.file === "marcin_ciarka_cv_nondefi.pdf");
+  expect(JSON.stringify(nondefi)).not.toMatch(
+    /\b(Aave|Morpho|Spark|Maker|DeFi|Web3|Layer 2|L2)\b/,
+  );
 });
