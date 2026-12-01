@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 @font-face {
-  font-family: 'Clash Display';
-  src: url('/fonts/clash-display-500.woff2') format('woff2');
+  font-family: "Clash Display";
+  src: url("/fonts/clash-display-500.woff2") format("woff2");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Clash Display';
-  src: url('/fonts/clash-display-600.woff2') format('woff2');
+  font-family: "Clash Display";
+  src: url("/fonts/clash-display-600.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -27,9 +27,9 @@
   --color-text: #e9eef7;
   --color-muted: #96a0b5;
 
-  --font-display: 'Clash Display', 'Instrument Sans', sans-serif;
-  --font-body: 'Instrument Sans', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: "Clash Display", "Instrument Sans", sans-serif;
+  --font-body: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* `backwards` matters: the staggered tiles hold the `from` keyframe during
      their animation-delay. Without it they render the un-animated default
@@ -67,6 +67,11 @@ html {
   /* The hero's single "Get in touch" action is now the main way down the page.
      The reduced-motion block below already forces this back to auto. */
   scroll-behavior: smooth;
+  /* Keeps the scrollbar's space when a modal locks scrolling, so the page
+     does not widen and jump sideways, where the browser supports it on the
+     root (Chromium ignores it with overflow: hidden there; sky view avoids
+     overflow: hidden for that reason, see SkyControls). */
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -133,7 +138,6 @@ summary,
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   *,
   *::before,
   *::after {
@@ -142,4 +146,15 @@ summary,
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+/* Theatre mode (SkyControls): every top-level block except the sky and the
+   "new aurora" control fades out. :where keeps specificity at zero so an
+   element's own transition (the skip link's) still wins. */
+:where(#root > :not([data-theatre-keep])) {
+  transition: opacity 0.8s ease;
+}
+
+html[data-theatre] #root > :not([data-theatre-keep]) {
+  opacity: 0;
+  pointer-events: none;
 }

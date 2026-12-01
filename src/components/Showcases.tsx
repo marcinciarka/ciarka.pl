@@ -166,9 +166,10 @@ export function blockLink(showcase: Showcase): { label: string; href: string } {
 
 function ShowcaseBlock({ showcase }: { showcase: Showcase }) {
   const link = blockLink(showcase);
-  const external = !link.href.startsWith("/") || link.href.startsWith("/recordings/");
+  const external =
+    !link.href.startsWith("/") || link.href.startsWith("/recordings/");
   return (
-    <div className="glass flex flex-col rounded-2xl p-6">
+    <div className="flex flex-col border-t border-glass-border pt-6">
       <h3 className="font-display text-xl font-medium tracking-tight text-text">
         {showcase.name}
       </h3>
@@ -212,7 +213,7 @@ export function Showcases() {
       <div className="mt-16">
         <ShowcaseCard showcase={featured} reversed={false} />
       </div>
-      <div className="mt-16 grid gap-4 sm:grid-cols-2">
+      <div className="mt-20 grid gap-x-12 gap-y-10 sm:grid-cols-2">
         {rest.map((showcase) => (
           <ShowcaseBlock key={showcase.id} showcase={showcase} />
         ))}

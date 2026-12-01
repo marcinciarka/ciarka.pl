@@ -12,7 +12,8 @@
 
 export type SkyIntent =
   | { type: "new-aurora" }
-  | { type: "gallery"; trigger: HTMLElement | null };
+  | { type: "gallery"; trigger: HTMLElement | null }
+  | { type: "sky-view" };
 
 type IntentListener = (intent: SkyIntent) => void;
 type BusyListener = (busy: boolean) => void;
@@ -26,6 +27,11 @@ export function requestNewAurora(): void {
 
 export function requestGallery(trigger: HTMLElement | null = null): void {
   const intent: SkyIntent = { type: "gallery", trigger };
+  for (const listener of intentListeners) listener(intent);
+}
+
+export function requestSkyView(): void {
+  const intent: SkyIntent = { type: "sky-view" };
   for (const listener of intentListeners) listener(intent);
 }
 

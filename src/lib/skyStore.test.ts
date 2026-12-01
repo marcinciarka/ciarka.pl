@@ -45,10 +45,15 @@ describe("skyStore", () => {
     const listener = vi.fn();
     const unsubscribe = subscribe(listener);
     const next = reseed();
-    expect(listener).toHaveBeenCalledWith(next);
+    expect(listener).toHaveBeenCalledWith(next, undefined);
+    const slow = reseed({ seconds: 3, linear: true });
+    expect(listener).toHaveBeenLastCalledWith(slow, {
+      seconds: 3,
+      linear: true,
+    });
     unsubscribe();
     reseed();
-    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 
   describe("?seed= URL parameter", () => {
@@ -206,9 +211,8 @@ describe("skyStore", () => {
     });
 
     it("is idempotent - calling it again does not re-notify", async () => {
-      const { setWebglFailed, subscribeWebglFailed } = await import(
-        "./skyStore"
-      );
+      const { setWebglFailed, subscribeWebglFailed } =
+        await import("./skyStore");
       const listener = vi.fn();
       subscribeWebglFailed(listener);
       setWebglFailed();
@@ -217,9 +221,8 @@ describe("skyStore", () => {
     });
 
     it("stops notifying after unsubscribe", async () => {
-      const { setWebglFailed, subscribeWebglFailed } = await import(
-        "./skyStore"
-      );
+      const { setWebglFailed, subscribeWebglFailed } =
+        await import("./skyStore");
       const listener = vi.fn();
       const unsubscribe = subscribeWebglFailed(listener);
       unsubscribe();
@@ -245,9 +248,7 @@ describe("skyStore", () => {
     });
 
     it("does not notify when set to the value it already has", async () => {
-      const { setMintActive, subscribeMintActive } = await import(
-        "./skyStore"
-      );
+      const { setMintActive, subscribeMintActive } = await import("./skyStore");
       const listener = vi.fn();
       subscribeMintActive(listener);
       setMintActive(false); // already false
@@ -258,9 +259,7 @@ describe("skyStore", () => {
     });
 
     it("stops notifying after unsubscribe", async () => {
-      const { setMintActive, subscribeMintActive } = await import(
-        "./skyStore"
-      );
+      const { setMintActive, subscribeMintActive } = await import("./skyStore");
       const listener = vi.fn();
       const unsubscribe = subscribeMintActive(listener);
       unsubscribe();
@@ -308,6 +307,49 @@ describe("skyStore", () => {
     it("does not throw in a node-like env with no location/history", async () => {
       const { reseed } = await import("./skyStore");
       expect(() => reseed()).not.toThrow();
+    });
+  });
+
+  describe("sky view keeps ?view=sky&seed= in sync", () => {
+    function stubUrl(href: string) {
+      const replaceState = vi.fn((_: unknown, __: string, next: string) => {
+        const url = new URL(next, "https://ciarka.pl");
+        globalThis.location = {
+          href: url.href,
+          search: url.search,
+        } as Location;
+      });
+      globalThis.location = { href, search: new URL(href).search } as Location;
+      globalThis.history = { replaceState } as unknown as History;
+      return replaceState;
+    }
+
+    afterEach(() => {
+      // @ts-expect-error - restore the node-like default for other tests
+      delete globalThis.history;
+    });
+
+    it("writes the current seed on entry and rewrites it on reseed", async () => {
+      stubUrl("https://ciarka.pl/?seed=12345");
+      const { reseed, setSkyView } = await import("./skyStore");
+      setSkyView(true);
+      expect(location.href).toBe("https://ciarka.pl/?seed=12345&view=sky");
+      const next = reseed();
+      expect(location.href).toBe(`https://ciarka.pl/?seed=${next}&view=sky`);
+    });
+
+    it("drops only view on exit, keeping the seed that is on screen", async () => {
+      stubUrl("https://ciarka.pl/?view=sky&seed=7");
+      const { setSkyView } = await import("./skyStore");
+      setSkyView(true);
+      setSkyView(false);
+      expect(location.href).toBe("https://ciarka.pl/?seed=7");
+    });
+
+    it("reads ?view=sky", async () => {
+      const { skyViewRequested } = await import("./skyStore");
+      expect(skyViewRequested("?view=sky&seed=1")).toBe(true);
+      expect(skyViewRequested("?seed=1")).toBe(false);
     });
   });
 

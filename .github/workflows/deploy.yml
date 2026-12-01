@@ -32,6 +32,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: npm run format:check
       - run: npm test
       # Writes fresh numbers into public/stats.json for this build only. The
       # committed file is the fallback and the never-regress floor, so an API

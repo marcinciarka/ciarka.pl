@@ -7,9 +7,8 @@ describe("skyIntents", () => {
 
   describe("new-aurora intent", () => {
     it("notifies subscribers with a new-aurora intent", async () => {
-      const { requestNewAurora, subscribeIntent } = await import(
-        "./skyIntents"
-      );
+      const { requestNewAurora, subscribeIntent } =
+        await import("./skyIntents");
       const listener = vi.fn();
       subscribeIntent(listener);
       requestNewAurora();
@@ -17,9 +16,8 @@ describe("skyIntents", () => {
     });
 
     it("stops notifying after unsubscribe", async () => {
-      const { requestNewAurora, subscribeIntent } = await import(
-        "./skyIntents"
-      );
+      const { requestNewAurora, subscribeIntent } =
+        await import("./skyIntents");
       const listener = vi.fn();
       const unsubscribe = subscribeIntent(listener);
       unsubscribe();
@@ -30,9 +28,7 @@ describe("skyIntents", () => {
 
   describe("gallery intent", () => {
     it("passes the trigger element through", async () => {
-      const { requestGallery, subscribeIntent } = await import(
-        "./skyIntents"
-      );
+      const { requestGallery, subscribeIntent } = await import("./skyIntents");
       const trigger = {} as HTMLElement;
       const listener = vi.fn();
       subscribeIntent(listener);
@@ -43,9 +39,7 @@ describe("skyIntents", () => {
     });
 
     it("defaults trigger to null when called with no argument", async () => {
-      const { requestGallery, subscribeIntent } = await import(
-        "./skyIntents"
-      );
+      const { requestGallery, subscribeIntent } = await import("./skyIntents");
       const listener = vi.fn();
       subscribeIntent(listener);
       requestGallery();
@@ -53,9 +47,7 @@ describe("skyIntents", () => {
     });
 
     it("stops notifying after unsubscribe", async () => {
-      const { requestGallery, subscribeIntent } = await import(
-        "./skyIntents"
-      );
+      const { requestGallery, subscribeIntent } = await import("./skyIntents");
       const listener = vi.fn();
       const unsubscribe = subscribeIntent(listener);
       unsubscribe();
@@ -66,9 +58,8 @@ describe("skyIntents", () => {
 
   describe("intent replay", () => {
     it("does not replay a past intent to a listener that subscribes later", async () => {
-      const { requestNewAurora, subscribeIntent } = await import(
-        "./skyIntents"
-      );
+      const { requestNewAurora, subscribeIntent } =
+        await import("./skyIntents");
       requestNewAurora();
       const listener = vi.fn();
       subscribeIntent(listener);
@@ -78,9 +69,8 @@ describe("skyIntents", () => {
 
   describe("multiple listeners", () => {
     it("notifies all subscribers, in subscription order", async () => {
-      const { requestNewAurora, subscribeIntent } = await import(
-        "./skyIntents"
-      );
+      const { requestNewAurora, subscribeIntent } =
+        await import("./skyIntents");
       const order: string[] = [];
       subscribeIntent(() => order.push("first"));
       subscribeIntent(() => order.push("second"));
@@ -89,9 +79,8 @@ describe("skyIntents", () => {
     });
 
     it("unsubscribing one listener leaves the others intact", async () => {
-      const { requestNewAurora, subscribeIntent } = await import(
-        "./skyIntents"
-      );
+      const { requestNewAurora, subscribeIntent } =
+        await import("./skyIntents");
       const a = vi.fn();
       const b = vi.fn();
       const unsubscribeA = subscribeIntent(a);

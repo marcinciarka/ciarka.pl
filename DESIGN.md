@@ -45,7 +45,7 @@ heavily damped). Everything else on the page stays quiet and disciplined.
 
 - Raw WebGL (no three.js). ~150 lines. Lazy-init after first paint.
 - `prefers-reduced-motion` or no WebGL → static CSS gradient fallback.
-- Aurora dims to ~15% intensity past the hero (scroll-linked opacity) so content sections sit on near-solid ink.
+- Aurora fades out completely over the hero (scroll-linked opacity) so content sections sit on solid ink. Glass panels over a dimmed aurora read as a muddy gradient.
 
 ## Layout (single page, max-w ~72rem center column)
 

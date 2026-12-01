@@ -83,7 +83,9 @@ describe("seedToUniforms", () => {
       expect(AURORA_PALETTE).toContain(colorA);
       expect(AURORA_PALETTE).toContain(colorB);
       expect(colorA).not.toEqual(colorB);
-      pairs.add(`${AURORA_PALETTE.indexOf(colorA)}-${AURORA_PALETTE.indexOf(colorB)}`);
+      pairs.add(
+        `${AURORA_PALETTE.indexOf(colorA)}-${AURORA_PALETTE.indexOf(colorB)}`,
+      );
     }
     // All 5 * 4 ordered distinct pairs should be reachable.
     expect(pairs.size).toBe(20);

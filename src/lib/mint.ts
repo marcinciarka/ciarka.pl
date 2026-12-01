@@ -217,7 +217,8 @@ export async function findMintedToken(
 
   const wanted = account.toLowerCase();
   for (let end = total; end >= 1n; end -= MULTICALL_BATCH) {
-    const start = end - MULTICALL_BATCH + 1n > 1n ? end - MULTICALL_BATCH + 1n : 1n;
+    const start =
+      end - MULTICALL_BATCH + 1n > 1n ? end - MULTICALL_BATCH + 1n : 1n;
     const ids: bigint[] = [];
     for (let id = end; id >= start; id--) ids.push(id);
 
@@ -232,7 +233,9 @@ export async function findMintedToken(
     });
 
     const matchIndex = owners.findIndex(
-      (r) => r.status === "success" && (r.result as unknown as string).toLowerCase() === wanted,
+      (r) =>
+        r.status === "success" &&
+        (r.result as unknown as string).toLowerCase() === wanted,
     );
     if (matchIndex !== -1) {
       const tokenId = ids[matchIndex];
@@ -258,7 +261,12 @@ export async function fetchMintedAuroras(
   page: number,
   pageSize = GALLERY_PAGE_SIZE,
 ): Promise<{
-  items: { tokenId: bigint; seed: number; dataUrl: string; openSeaUrl: string }[];
+  items: {
+    tokenId: bigint;
+    seed: number;
+    dataUrl: string;
+    openSeaUrl: string;
+  }[];
   total: number;
 }> {
   const publicClient = await getPublicClient();
@@ -310,7 +318,12 @@ export async function estimateMint(
   account: `0x${string}`,
   seed: AuroraSeed,
   snapshot: AuroraSnapshot,
-): Promise<{ gas: bigint; gasPriceWei: bigint; totalEth: string; totalUsd: string | null }> {
+): Promise<{
+  gas: bigint;
+  gasPriceWei: bigint;
+  totalEth: string;
+  totalUsd: string | null;
+}> {
   validateSnapshot(snapshot);
 
   const { formatEther } = await import("viem");
@@ -346,7 +359,12 @@ export async function estimateMint(
       ? computeTotalUsd(weiSpent, answer, CHAINLINK_ETH_USD_DECIMALS)
       : null;
 
-  return { gas, gasPriceWei, totalEth: formatCostEth(formatEther(weiSpent)), totalUsd };
+  return {
+    gas,
+    gasPriceWei,
+    totalEth: formatCostEth(formatEther(weiSpent)),
+    totalUsd,
+  };
 }
 
 // Base's gas prices routinely put a mint well under 1e-6 ETH, where a plain
@@ -357,7 +375,10 @@ export async function estimateMint(
 // string (viem's formatEther output), never a float, so no precision is lost
 // on the way in.
 export function formatCostEth(ether: string): string {
-  const trimmed = Number(ether).toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
+  const trimmed = Number(ether)
+    .toFixed(8)
+    .replace(/0+$/, "")
+    .replace(/\.$/, "");
   if (Number(trimmed) === 0) return Number(ether) === 0 ? "0" : "<0.00000001";
   return trimmed;
 }
@@ -366,7 +387,12 @@ export async function mintSky(
   account: `0x${string}`,
   seed: AuroraSeed,
   snapshot: AuroraSnapshot,
-): Promise<{ hash: string; tokenId: bigint; txUrl: string; openSeaUrl: string }> {
+): Promise<{
+  hash: string;
+  tokenId: bigint;
+  txUrl: string;
+  openSeaUrl: string;
+}> {
   validateSnapshot(snapshot);
 
   const ethereum = getEthereum();
@@ -405,7 +431,8 @@ export async function mintSky(
     eventName: "Transfer",
   });
   const tokenId = transfers[0]?.args.tokenId;
-  if (tokenId === undefined) throw new Error("Mint succeeded but no Transfer event found");
+  if (tokenId === undefined)
+    throw new Error("Mint succeeded but no Transfer event found");
   return {
     hash,
     tokenId,
@@ -429,9 +456,7 @@ export async function fetchMintedTotal(): Promise<number> {
 // Current holder of one token, for the gallery detail panel. Returns null
 // rather than throwing: the panel renders "—" and stays up, because an owner
 // row is the least important thing on it.
-export async function fetchTokenOwner(
-  tokenId: bigint,
-): Promise<string | null> {
+export async function fetchTokenOwner(tokenId: bigint): Promise<string | null> {
   try {
     const publicClient = await getPublicClient();
     const owner = await publicClient.readContract({

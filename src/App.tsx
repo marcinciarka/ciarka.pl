@@ -7,6 +7,7 @@ import { Showcases } from "./components/Showcases";
 import { Work } from "./components/Work";
 import { Contact, Footer } from "./components/Contact";
 import { SkyControls } from "./components/SkyControls";
+import { buttonPrimary, buttonSecondary } from "./components/pillClass";
 
 // Umami has no scroll-depth metric, so how far down a reader gets is measured
 // by which sections they actually reach - once each per visit.
@@ -107,7 +108,7 @@ export default function App() {
             <a
               href="#contact"
               data-umami-event="hero-cta"
-              className="group inline-flex items-center gap-2 rounded-full bg-ember px-5 py-2.5 text-sm font-medium text-ink transition-opacity hover:opacity-90"
+              className={buttonPrimary}
             >
               Get in touch
               <span
@@ -123,7 +124,7 @@ export default function App() {
                 target="_blank"
                 rel="noreferrer"
                 data-umami-event="hero-cv"
-                className="inline-flex items-center gap-2 rounded-full border border-ember/45 bg-ink/40 px-5 py-2.5 text-sm font-medium text-ember transition-colors hover:border-ember hover:bg-ember/12"
+                className={buttonSecondary}
               >
                 View CV
               </a>

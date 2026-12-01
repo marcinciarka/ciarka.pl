@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "stats:update": "node scripts/update-stats.mjs",
     "og": "node scripts/generate-og.mjs",
     "aurora:still": "node scripts/generate-aurora-still.mjs",
@@ -18,6 +20,7 @@
   "dependencies": {
     "@fontsource/instrument-sans": "5.3.0",
     "@fontsource/jetbrains-mono": "5.3.0",
+    "mediabunny": "1.66.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "viem": "^2.55.10"
@@ -29,6 +32,7 @@
     "@types/react": "19.2.18",
     "@types/react-dom": "18.3.1",
     "@vitejs/plugin-react": "6.0.5",
+    "prettier": "3.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "7.0.2",
     "vite": "8.2.0",

@@ -4,6 +4,7 @@ import {
   isBusy,
   requestGallery,
   requestNewAurora,
+  requestSkyView,
   subscribeBusy,
 } from "../lib/skyIntents";
 import {
@@ -29,6 +30,15 @@ export function AuroraShowcaseActions() {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {liveSky && (
+        <button
+          type="button"
+          onClick={() => requestSkyView()}
+          className={pillClass}
+        >
+          sky view
+        </button>
+      )}
       {liveSky && (
         <button
           type="button"

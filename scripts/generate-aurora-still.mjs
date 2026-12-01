@@ -13,7 +13,13 @@
 //   node scripts/generate-aurora-still.mjs 12345             (seed override)
 //   node scripts/generate-aurora-still.mjs 12345 /tmp/x.webp (seed + output path)
 import { spawn, execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
@@ -22,12 +28,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = process.argv[3]
   ? resolve(process.cwd(), process.argv[3])
   : join(HERE, "..", "public", "aurora-still.webp");
-const SEED = process.argv[2] !== undefined ? Number(process.argv[2]) : undefined;
+const SEED =
+  process.argv[2] !== undefined ? Number(process.argv[2]) : undefined;
 
 const PORT = 5199;
-const PAGE_PATH = SEED === undefined
-  ? "/scripts/aurora-still.html"
-  : `/scripts/aurora-still.html?seed=${encodeURIComponent(SEED)}`;
+const PAGE_PATH =
+  SEED === undefined
+    ? "/scripts/aurora-still.html"
+    : `/scripts/aurora-still.html?seed=${encodeURIComponent(SEED)}`;
 const URL = `http://localhost:${PORT}${PAGE_PATH}`;
 
 // --- Browser discovery, copied verbatim in approach from generate-og.mjs ---
@@ -44,17 +52,17 @@ function playwrightShells() {
   const linux = join(homedir(), ".cache", "ms-playwright");
   const root = existsSync(cache) ? cache : linux;
   if (!existsSync(root)) return [];
-  return readdirSync(root)
-    .filter((d) => d.startsWith("chromium_headless_shell-"))
-    // Directory names end in a build number; highest is newest.
-    .sort(
-      (a, b) => Number(b.split("-").pop()) - Number(a.split("-").pop()),
-    )
-    .flatMap((d) => [
-      join(root, d, "chrome-mac", "headless_shell"),
-      join(root, d, "chrome-mac-arm64", "headless_shell"),
-      join(root, d, "chrome-linux", "headless_shell"),
-    ]);
+  return (
+    readdirSync(root)
+      .filter((d) => d.startsWith("chromium_headless_shell-"))
+      // Directory names end in a build number; highest is newest.
+      .sort((a, b) => Number(b.split("-").pop()) - Number(a.split("-").pop()))
+      .flatMap((d) => [
+        join(root, d, "chrome-mac", "headless_shell"),
+        join(root, d, "chrome-mac-arm64", "headless_shell"),
+        join(root, d, "chrome-linux", "headless_shell"),
+      ])
+  );
 }
 
 const CANDIDATES = [
@@ -79,16 +87,12 @@ function findBrowser() {
 // --- Vite dev server lifecycle ---
 
 function startVite() {
-  const child = spawn(
-    "npx",
-    ["vite", "--port", String(PORT), "--strictPort"],
-    {
-      cwd: join(HERE, ".."),
-      // Detached from our stdio: nothing here needs vite's own logs, and
-      // inheriting them would interleave with this script's output.
-      stdio: "ignore",
-    },
-  );
+  const child = spawn("npx", ["vite", "--port", String(PORT), "--strictPort"], {
+    cwd: join(HERE, ".."),
+    // Detached from our stdio: nothing here needs vite's own logs, and
+    // inheriting them would interleave with this script's output.
+    stdio: "ignore",
+  });
   return child;
 }
 
@@ -151,7 +155,12 @@ function dumpDom(browser) {
       // stderr ignored, not inherited: Chrome's updater logs pages of noise
       // that says nothing about whether the render worked. Killed at 60s so
       // a browser that holds the pipe open can't stall the script forever.
-      { stdio: ["ignore", "pipe", "ignore"], timeout: 60_000, killSignal: "SIGKILL", maxBuffer: 64 * 1024 * 1024 },
+      {
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 60_000,
+        killSignal: "SIGKILL",
+        maxBuffer: 64 * 1024 * 1024,
+      },
     );
     return stdout.toString("utf8");
   } finally {

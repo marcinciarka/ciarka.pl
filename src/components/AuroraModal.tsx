@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { lockScroll } from "../lib/scrollLock";
 import { FOCUSABLE_SELECTOR, nextFocusIndex } from "../lib/focusCycle";
 
 export type Segment = "gallery" | "mint";
@@ -95,11 +96,12 @@ export function AuroraModal({
     };
 
     document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Not overflow: hidden, which hides the scrollbar and shifts the page
+    // sideways (see scrollLock.ts).
+    const unlockScroll = lockScroll();
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      unlockScroll();
     };
   }, [close]);
 

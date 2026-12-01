@@ -1,4 +1,5 @@
 import type { AuroraSnapshot } from "./capture";
+import type { Fade, FrameState } from "./aurora";
 import {
   loadSeed,
   randomSeed,
@@ -7,7 +8,8 @@ import {
   type AuroraSeed,
 } from "./seed";
 
-type Listener = (seed: AuroraSeed) => void;
+// fade: how this change plays out; the renderer default when omitted.
+type Listener = (seed: AuroraSeed, fade?: Fade) => void;
 type WebglFailedListener = () => void;
 
 let seed: AuroraSeed | null = null;
@@ -54,17 +56,38 @@ export function getSeed(): AuroraSeed {
   return seed;
 }
 
-// A visitor who arrived on `?seed=N` and then asks for a new sky is looking
-// at a sky the URL no longer describes — and that URL is the one they'd copy
-// or bookmark. Drop the parameter (keeping any others, and the hash) so the
-// address bar never contradicts the canvas. replaceState, not pushState:
-// this isn't a navigation, and Back should still leave the page.
-function dropSeedParam(): void {
+// Sky view (SkyControls' full-screen sky) keeps `?view=sky&seed=N` in the
+// address bar, so the URL is always a link to exactly what is on screen.
+let skyView = false;
+
+// `?view=sky` asks for the page to open straight into sky view.
+export function skyViewRequested(search: string): boolean {
+  try {
+    return new URLSearchParams(search).get("view") === "sky";
+  } catch {
+    return false;
+  }
+}
+
+// Keeps the address bar from contradicting the canvas (other parameters and
+// the hash are kept). In sky view the URL is `?view=sky&seed=<current>`.
+// Leaving sky view drops only `view`: `seed` still describes the canvas.
+// Outside sky view, a visitor who arrived on `?seed=N` and then changes the
+// sky is looking at a sky the URL no longer describes, so `seed` is dropped.
+// replaceState, not pushState: this isn't a navigation, and Back should
+// still leave the page.
+function syncUrl(seedChanged: boolean): void {
   if (typeof location === "undefined" || typeof history === "undefined") return;
   try {
     const url = new URL(location.href);
-    if (!url.searchParams.has("seed")) return;
-    url.searchParams.delete("seed");
+    if (skyView) {
+      url.searchParams.set("view", "sky");
+      url.searchParams.set("seed", String(getSeed()));
+    } else {
+      url.searchParams.delete("view");
+      if (seedChanged) url.searchParams.delete("seed");
+    }
+    if (url.href === location.href) return;
     history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   } catch {
     // Opaque-origin / sandboxed document — the sky is still correct, only
@@ -72,14 +95,20 @@ function dropSeedParam(): void {
   }
 }
 
-export function reseed(): AuroraSeed {
+export function setSkyView(on: boolean): void {
+  if (skyView === on) return;
+  skyView = on;
+  syncUrl(false);
+}
+
+export function reseed(fade?: Fade): AuroraSeed {
   let next = randomSeed();
   // Astronomically unlikely, but "new sky" must always look new.
   while (next === seed) next = randomSeed();
   seed = next;
   saveSeed(next);
-  dropSeedParam();
-  for (const listener of listeners) listener(next);
+  syncUrl(true);
+  for (const listener of listeners) listener(next, fade);
   return next;
 }
 
@@ -92,7 +121,7 @@ export function applySeed(next: AuroraSeed): void {
   if (getSeed() === next) return;
   seed = next;
   saveSeed(next);
-  dropSeedParam();
+  syncUrl(true);
   for (const listener of listeners) listener(next);
 }
 
@@ -115,6 +144,19 @@ export function registerCapture(fn: CaptureFn | null): void {
 
 export function captureNow(): AuroraSnapshot | null {
   return capture?.() ?? null;
+}
+
+// Same pattern as capture: the live hero is the only thing that knows where
+// the sky is in its animation.
+type FrameStateFn = () => FrameState | null;
+let frameState: FrameStateFn | null = null;
+
+export function registerFrameState(fn: FrameStateFn | null): void {
+  frameState = fn;
+}
+
+export function currentFrameState(): FrameState | null {
+  return frameState?.() ?? null;
 }
 
 // Registered by AuroraHero alongside captureFrame — same lifetime, same
@@ -157,7 +199,9 @@ export function isWebglFailed(): boolean {
   return webglFailed;
 }
 
-export function subscribeWebglFailed(listener: WebglFailedListener): () => void {
+export function subscribeWebglFailed(
+  listener: WebglFailedListener,
+): () => void {
   webglFailedListeners.add(listener);
   return () => webglFailedListeners.delete(listener);
 }

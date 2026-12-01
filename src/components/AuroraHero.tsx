@@ -4,6 +4,7 @@ import { useReducedMotion } from "../hooks/useReducedMotion";
 import {
   getSeed,
   registerCapture,
+  registerFrameState,
   registerSettle,
   setWebglFailed,
   subscribe,
@@ -53,8 +54,9 @@ export function AuroraHero() {
         // the same lifetime — only a live renderer can report it.
         registerCapture(created.captureFrame);
         registerSettle(created.onceSettled);
+        registerFrameState(created.frameState);
       }
-      unsubscribeSeed = subscribe((next) => handle?.setSeed(next));
+      unsubscribeSeed = subscribe((next, fade) => handle?.setSeed(next, fade));
     });
 
     const onVisibility = () => handle?.setPaused(document.hidden);
@@ -75,6 +77,7 @@ export function AuroraHero() {
       cancelSchedule(idleId as never);
       registerCapture(null);
       registerSettle(null);
+      registerFrameState(null);
       unsubscribeSeed();
       document.removeEventListener("visibilitychange", onVisibility);
       observer?.disconnect();
@@ -91,7 +94,7 @@ export function AuroraHero() {
         const vh = window.innerHeight;
         const progress = Math.min(1, window.scrollY / vh);
         if (containerRef.current) {
-          containerRef.current.style.opacity = String(1 - progress * 0.85);
+          containerRef.current.style.opacity = String(1 - progress);
         }
       });
     };
@@ -105,6 +108,7 @@ export function AuroraHero() {
   return (
     <div
       ref={containerRef}
+      data-theatre-keep
       aria-hidden="true"
       className={
         // h-lvh on top of inset-0, so the box is the *large* viewport height

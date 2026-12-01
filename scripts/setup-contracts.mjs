@@ -45,14 +45,10 @@ if (!commandExists("forge")) {
   process.exit(0);
 }
 
-const result = spawnSync(
-  "forge",
-  ["install", "--no-git", ...DEPS],
-  {
-    cwd: contractsDir,
-    stdio: "inherit",
-  },
-);
+const result = spawnSync("forge", ["install", "--no-git", ...DEPS], {
+  cwd: contractsDir,
+  stdio: "inherit",
+});
 
 if (result.status !== 0) {
   console.warn(

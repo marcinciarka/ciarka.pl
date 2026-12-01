@@ -64,7 +64,9 @@ describe.each(variants.map((v) => [v.file, v] as const))("%s", (_, cv) => {
 });
 
 it("keeps DeFi protocol names out of the non-DeFi variant", () => {
-  const nondefi = variants.find((v) => v.file === "marcin_ciarka_cv_nondefi.pdf");
+  const nondefi = variants.find(
+    (v) => v.file === "marcin_ciarka_cv_nondefi.pdf",
+  );
   expect(JSON.stringify(nondefi)).not.toMatch(
     /\b(Aave|Morpho|Spark|Maker|DeFi|Web3|Layer 2|L2)\b/,
   );

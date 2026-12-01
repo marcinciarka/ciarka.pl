@@ -193,7 +193,8 @@ export const showcases: Showcase[] = [
     ],
     tech: ["Solidity", "Foundry", "WebGL / GLSL", "viem", "Base"],
     image: "/aurora-still.webp",
-    imageAlt: "A generative aurora sky captured from the Aurora, on-chain shader",
+    imageAlt:
+      "A generative aurora sky captured from the Aurora, on-chain shader",
     caseStudyUrl: "/aurora/",
     status: "live",
   },

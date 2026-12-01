@@ -64,9 +64,8 @@ describe("renderStaticFallback", () => {
   });
 
   it("includes every employer and every project", () => {
-    for (const entry of work) expect(html, entry.company).toContain(
-      entry.company,
-    );
+    for (const entry of work)
+      expect(html, entry.company).toContain(entry.company);
     for (const s of showcases) expect(html, s.id).toContain(s.name);
   });
 
@@ -98,9 +97,7 @@ describe("renderStaticFallback", () => {
   it("renders a route with no URL as text rather than a dead link", () => {
     const discord = contactLinks.find((l) => l.icon === "discord")!;
     expect(discord.href).toBeUndefined();
-    expect(html).toContain(
-      `<span>${discord.label}: ${discord.value}</span>`,
-    );
+    expect(html).toContain(`<span>${discord.label}: ${discord.value}</span>`);
   });
 
   it("bakes in the live stat numbers", () => {
@@ -163,9 +160,8 @@ describe("renderLlmsTxt", () => {
   });
 
   it("covers every employer and every project", () => {
-    for (const entry of work) expect(txt, entry.company).toContain(
-      entry.company,
-    );
+    for (const entry of work)
+      expect(txt, entry.company).toContain(entry.company);
     for (const s of showcases) expect(txt, s.id).toContain(s.name);
   });
 

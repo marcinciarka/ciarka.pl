@@ -1,8 +1,4 @@
-import {
-  dataUrlBytes,
-  isWebpDataUrl,
-  type AuroraSnapshot,
-} from "./capture";
+import { dataUrlBytes, isWebpDataUrl, type AuroraSnapshot } from "./capture";
 import { seedToUniforms, type AuroraSeed } from "./seed";
 
 const VERTEX_SRC = `
@@ -19,6 +15,10 @@ uniform vec2 uResolution;
 uniform float uTime;
 // 0..1: scales the existing domain-warp displacement on scroll.
 uniform float uScrollWarp;
+// Warp for the incoming sky (slot B). During a "new sky" transition the
+// outgoing sky folds up toward 1 while the incoming one unfolds from 0 to
+// the scroll value, so the two skies need separate values.
+uniform float uScrollWarpB;
 // Seed-derived offset into the noise field / animation phase.
 uniform vec2 uSeed;
 // Crossfade slot B: the incoming sky during a "new sky" transition.
@@ -37,10 +37,22 @@ uniform vec3 uColorB2;
 // particle radius AND the dust contribution, so the stars get bigger and
 // brighter together instead of turning into pale blobs.
 uniform float uStarBoost;
+// 1 for exports only: adds about one 8-bit step of dither so smooth gradients
+// do not quantize into visible bands. The live sky leaves it at 0.
+uniform float uDither;
 
 vec3 nebula = vec3(0.83, 0.36, 0.72);
 vec3 ember = vec3(1.0, 0.706, 0.329);
 vec3 ink = vec3(0.027, 0.043, 0.078);
+
+// 4x4 Bayer threshold in 0..1, built from two nested 2x2 matrices.
+float bayer2(vec2 a) {
+  a = floor(a);
+  return fract(a.x / 2.0 + a.y * a.y * 0.75);
+}
+float bayer4(vec2 a) {
+  return bayer2(0.5 * a) * 0.25 + bayer2(a);
+}
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -101,7 +113,7 @@ float curtain(vec2 uv, float t, float freq, float speed, float yOffset) {
 // One complete sky for a given animation time and seed offset. Factored
 // out of main() so two seeds can be evaluated and crossfaded; the visuals
 // are byte-for-byte the ones that used to live inline.
-vec3 sky(float rawTime, vec2 seedOffset, vec3 aurora1, vec3 aurora2) {
+vec3 sky(float rawTime, vec2 seedOffset, vec3 aurora1, vec3 aurora2, float scrollWarp) {
   float aspect = uResolution.x / uResolution.y;
   vec2 uv = gl_FragCoord.xy / uResolution.xy;
   uv.x *= aspect;
@@ -113,8 +125,8 @@ vec3 sky(float rawTime, vec2 seedOffset, vec3 aurora1, vec3 aurora2) {
   // through the first, folding the curtains into marbled, nebula-like
   // structures. Scroll only scales that existing displacement - no
   // extra motion, just more of the same fold.
-  float warpAmp = 1.0 + uScrollWarp * 0.85;
-  float foldAmp = 1.8 + uScrollWarp * 0.55;
+  float warpAmp = 1.0 + scrollWarp * 0.85;
+  float foldAmp = 1.8 + scrollWarp * 0.55;
   vec2 q = vec2(
     fbm(uv * 1.8 + vec2(t * 0.6, 0.0) + so),
     fbm(uv * 1.8 - vec2(0.0, t * 0.5) + so.yx)
@@ -162,12 +174,15 @@ vec3 sky(float rawTime, vec2 seedOffset, vec3 aurora1, vec3 aurora2) {
 }
 
 void main() {
-  vec3 color = sky(uTime, uSeed, uColorA, uColorB);
+  vec3 color = sky(uTime, uSeed, uColorA, uColorB, uScrollWarp);
   // Uniform branch: in steady state (uBlend == 0) the incoming sky is never
   // evaluated, so the usual per-frame cost is exactly what it always was.
   if (uBlend > 0.0) {
-    color = mix(color, sky(uTimeB, uSeedB, uColorA2, uColorB2), uBlend);
+    color = mix(color, sky(uTimeB, uSeedB, uColorA2, uColorB2, uScrollWarpB), uBlend);
   }
+  // Ordered (4x4 Bayer) rather than random noise: it breaks up the bands
+  // just as well, and a repeating pattern compresses far better in a PNG.
+  color += (bayer4(gl_FragCoord.xy) - 0.5) / 255.0 * uDither;
   gl_FragColor = vec4(color, 1.0);
 }
 `;
@@ -195,6 +210,7 @@ export type AuroraProgram = {
   uResolution: WebGLUniformLocation | null;
   uTime: WebGLUniformLocation | null;
   uScrollWarp: WebGLUniformLocation | null;
+  uScrollWarpB: WebGLUniformLocation | null;
   uSeed: WebGLUniformLocation | null;
   uSeedB: WebGLUniformLocation | null;
   uTimeB: WebGLUniformLocation | null;
@@ -204,6 +220,7 @@ export type AuroraProgram = {
   uColorA2: WebGLUniformLocation | null;
   uColorB2: WebGLUniformLocation | null;
   uStarBoost: WebGLUniformLocation | null;
+  uDither: WebGLUniformLocation | null;
 };
 
 export function setupAuroraProgram(
@@ -247,6 +264,7 @@ export function setupAuroraProgram(
     uResolution: gl.getUniformLocation(program, "uResolution"),
     uTime: gl.getUniformLocation(program, "uTime"),
     uScrollWarp: gl.getUniformLocation(program, "uScrollWarp"),
+    uScrollWarpB: gl.getUniformLocation(program, "uScrollWarpB"),
     uSeed: gl.getUniformLocation(program, "uSeed"),
     uSeedB: gl.getUniformLocation(program, "uSeedB"),
     uTimeB: gl.getUniformLocation(program, "uTimeB"),
@@ -256,13 +274,122 @@ export function setupAuroraProgram(
     uColorA2: gl.getUniformLocation(program, "uColorA2"),
     uColorB2: gl.getUniformLocation(program, "uColorB2"),
     uStarBoost: gl.getUniformLocation(program, "uStarBoost"),
+    uDither: gl.getUniformLocation(program, "uDither"),
   };
+}
+
+// How one sky change plays out. `linear` drops the smoothstep easing, so
+// back-to-back fades (the theatre slideshow) run at a constant rate instead
+// of slowing to a stop between skies.
+export type Fade = { seconds: number; linear?: boolean };
+
+// Where the live sky is in its animation: everything besides the seed that
+// a still render needs to reproduce the frame on screen.
+export type FrameState = { time: number; scrollWarp: number };
+
+// Draws `seed` at an exact pixel size on its own WebGL context, so exports
+// are rendered at full resolution instead of upscaled from the live canvas.
+// One renderer draws any number of frames (the video loop) and must be
+// destroyed afterwards. Null when WebGL is missing or the GPU cannot draw
+// that size.
+export type FrameRenderer = {
+  canvas: HTMLCanvasElement;
+  // `blend` mixes in a second moment of the same sky, weighted by `amount`
+  // (the video loop's crossfade).
+  draw: (time: number, blend?: { time: number; amount: number }) => void;
+  destroy: () => void;
+};
+
+export function createFrameRenderer(
+  seed: AuroraSeed,
+  width: number,
+  height: number,
+  scrollWarp: number,
+  options: { dither: boolean },
+): FrameRenderer | null {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  // preserveDrawingBuffer: the video encoder reads the canvas after an
+  // await, by which time an unpreserved buffer may already be cleared.
+  const gl = canvas.getContext("webgl", {
+    alpha: false,
+    preserveDrawingBuffer: true,
+  });
+  if (!gl) return null;
+  // Frees the GPU memory now (a 4K buffer is ~33 MB) instead of whenever
+  // the canvas is garbage collected.
+  const destroy = () => gl.getExtension("WEBGL_lose_context")?.loseContext();
+
+  // A browser may silently hand back a smaller drawing buffer than asked for
+  // when the GPU cannot fit it; that would export the wrong size.
+  const setup =
+    gl.drawingBufferWidth === width && gl.drawingBufferHeight === height
+      ? setupAuroraProgram(gl)
+      : null;
+  if (!setup) {
+    destroy();
+    return null;
+  }
+
+  const u = seedToUniforms(seed);
+  gl.viewport(0, 0, width, height);
+  gl.uniform2f(setup.uResolution, width, height);
+  // Both slots hold the same sky; only their times differ.
+  gl.uniform2f(setup.uSeed, u.x, u.y);
+  gl.uniform2f(setup.uSeedB, u.x, u.y);
+  gl.uniform3fv(setup.uColorA, u.colorA);
+  gl.uniform3fv(setup.uColorB, u.colorB);
+  gl.uniform3fv(setup.uColorA2, u.colorA);
+  gl.uniform3fv(setup.uColorB2, u.colorB);
+  gl.uniform1f(setup.uScrollWarp, scrollWarp);
+  gl.uniform1f(setup.uScrollWarpB, scrollWarp);
+  // Same boost as the mint capture: at 4K the dust is only 1-3px wide.
+  gl.uniform1f(setup.uStarBoost, CAPTURE_STAR_BOOST);
+  gl.uniform1f(setup.uDither, options.dither ? 1 : 0);
+
+  return {
+    canvas,
+    draw: (time, blend) => {
+      gl.uniform1f(setup.uTime, time);
+      gl.uniform1f(setup.uBlend, blend?.amount ?? 0);
+      if (blend) gl.uniform1f(setup.uTimeB, blend.time);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    },
+    destroy,
+  };
+}
+
+// One frame as a 2D canvas, for the image export.
+export function renderStill(
+  seed: AuroraSeed,
+  width: number,
+  height: number,
+  frame: FrameState,
+): HTMLCanvasElement | null {
+  const renderer = createFrameRenderer(seed, width, height, frame.scrollWarp, {
+    dither: true,
+  });
+  if (!renderer) return null;
+  try {
+    renderer.draw(frame.time);
+    const out = document.createElement("canvas");
+    out.width = width;
+    out.height = height;
+    const ctx = out.getContext("2d");
+    if (!ctx) return null;
+    ctx.drawImage(renderer.canvas, 0, 0);
+    return out;
+  } finally {
+    renderer.destroy();
+  }
 }
 
 export type AuroraHandle = {
   destroy: () => void;
   setPaused: (paused: boolean) => void;
-  setSeed: (seed: AuroraSeed) => void;
+  // `fade` overrides the default crossfade for this change.
+  setSeed: (seed: AuroraSeed, fade?: Fade) => void;
   // WYSIWYG snapshot of the live canvas. Synchronous by contract - see
   // captureFrame's implementation note. Returns null mid-crossfade: a blend
   // of two skies is not any one seed's image.
@@ -276,6 +403,9 @@ export type AuroraHandle = {
   // at its first frame. Anything that captures on that timer mints the OLD
   // sky against the NEW seed - permanent, unfixable on-chain corruption.
   onceSettled: (cb: () => void) => () => void;
+  // The current frame, for renderStill. Null mid-crossfade, when the screen
+  // shows a blend of two skies that one seed cannot reproduce.
+  frameState: () => FrameState | null;
 };
 
 // A snapshot is square and never larger than the render target (which is
@@ -359,6 +489,7 @@ export function initAurora(
     uResolution,
     uTime,
     uScrollWarp,
+    uScrollWarpB,
     uSeed,
     uSeedB,
     uTimeB,
@@ -386,7 +517,17 @@ export function initAurora(
   // render loop, so a hidden tab freezes mid-fade instead of skipping it.
   let incoming: ReturnType<typeof seedToUniforms> | null = null;
   let blendStart = 0;
-  const FADE_SECONDS = 1;
+  const FADE_SECONDS = 2;
+  // The fade in progress; setSeed may override the default.
+  let fade: Fade = { seconds: FADE_SECONDS };
+  // Extra animation seconds played during a "new sky" fade, so the sky
+  // visibly rushes forward while it changes. The extra time is
+  // BOOST * smoothstep(progress); smoothstep is the integral of the speed
+  // bump 6p(1-p), so speed eases from 1x up to 1 + 1.5 * BOOST / FADE
+  // (10x at the default fade) and back to 1x, with no jump at either end. Each finished
+  // fade banks the full BOOST into timeBoost so time never runs backwards.
+  const BOOST_SECONDS = 12;
+  let timeBoost = 0;
 
   let rafId = 0;
   let paused = false;
@@ -394,7 +535,7 @@ export function initAurora(
   let pauseOffset = 0;
   let pausedAt = 0;
 
-  // Scroll scales domain-warp strength over the first 1000px. Ease-out
+  // Scroll scales domain-warp strength over the first 3000px. Ease-out
   // quart: biggest change early, then tapering - holds at max past that.
   let scrollWarpTarget = 0;
   let scrollWarp = 0;
@@ -472,25 +613,40 @@ export function initAurora(
 
   const draw = (clock: number) => {
     let blend = 0;
+    // The outgoing sky folds up to full warp while it fades out, and the
+    // incoming one unfolds from zero to the scroll value while it fades in.
+    // Both ride the same smoothstep as the blend, and the incoming sky ends
+    // exactly on scrollWarp, so promotion causes no jump.
+    let warpA = scrollWarp;
     if (incoming) {
-      const progress = Math.min(1, (clock - blendStart) / FADE_SECONDS);
+      const progress = Math.min(1, (clock - blendStart) / fade.seconds);
       if (progress >= 1) {
+        timeBoost += BOOST_SECONDS;
         promoteIncoming();
         notifySettled();
       } else {
-        // smoothstep: no visible seam at either end of the fade.
-        blend = progress * progress * (3 - 2 * progress);
+        // smoothstep: no visible seam at either end of the fade. Linear
+        // for back-to-back fades, where easing would pulse between skies.
+        blend = fade.linear
+          ? progress
+          : progress * progress * (3 - 2 * progress);
         gl.uniform2f(uSeedB, incoming.x, incoming.y);
         gl.uniform3fv(uColorA2, incoming.colorA);
         gl.uniform3fv(uColorB2, incoming.colorB);
-        gl.uniform1f(uTimeB, clock + incoming.t);
+        gl.uniform1f(
+          uTimeB,
+          clock + timeBoost + BOOST_SECONDS * blend + incoming.t,
+        );
         gl.uniform1f(uBlend, blend);
+        warpA = scrollWarp + (1 - scrollWarp) * blend;
+        gl.uniform1f(uScrollWarpB, scrollWarp * blend);
       }
     }
 
     gl.uniform2f(uResolution, canvas.width, canvas.height);
-    gl.uniform1f(uTime, clock + uniforms.t);
-    gl.uniform1f(uScrollWarp, scrollWarp);
+    const extra = incoming ? BOOST_SECONDS * blend : 0;
+    gl.uniform1f(uTime, clock + timeBoost + extra + uniforms.t);
+    gl.uniform1f(uScrollWarp, warpA);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   };
 
@@ -517,8 +673,7 @@ export function initAurora(
     // If we're more than a frame behind (tab throttled, long task, or the
     // very first frame off -Infinity), drop the accumulated debt rather than
     // burning catch-up frames the sky would never show anyway.
-    lastDraw =
-      now - lastDraw > FRAME_MS * 2 ? now : lastDraw + FRAME_MS;
+    lastDraw = now - lastDraw > FRAME_MS * 2 ? now : lastDraw + FRAME_MS;
 
     scrollWarp += (scrollWarpTarget - scrollWarp) * 0.08;
     draw(clockAt(now));
@@ -549,7 +704,7 @@ export function initAurora(
         rafId = requestAnimationFrame(render);
       }
     },
-    setSeed: (next: AuroraSeed) => {
+    setSeed: (next: AuroraSeed, nextFade: Fade = { seconds: FADE_SECONDS }) => {
       // Freeze at the moment of pausing - `performance.now()` keeps running
       // while paused and would jump the animation forward.
       const clock = clockAt(paused ? pausedAt : performance.now());
@@ -559,6 +714,7 @@ export function initAurora(
       promoteIncoming();
       incoming = seedToUniforms(next);
       blendStart = clock;
+      fade = nextFade;
       if (paused) {
         // Nothing is rendering, so there is no crossfade for anyone to see -
         // and the pause-adjusted clock will never advance far enough to end
@@ -573,6 +729,16 @@ export function initAurora(
       // Unpaused, the render loop picks the transition up on its next frame
       // and draw() drains the waiters when it completes.
     },
+    frameState: () =>
+      incoming
+        ? null
+        : {
+            time:
+              clockAt(paused ? pausedAt : performance.now()) +
+              timeBoost +
+              uniforms.t,
+            scrollWarp,
+          },
     onceSettled: (cb: () => void) => {
       if (!incoming) {
         cb();

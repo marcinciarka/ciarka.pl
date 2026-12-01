@@ -44,9 +44,13 @@ if (isMain) {
   const [gasPrice, usd] = await Promise.all([rpc("eth_gasPrice"), ethUsd()]);
   const wei = weiCost(gas, gasPrice);
   const eth = Number(wei) / 1e18;
-  console.log(`image size      ${bytes} bytes (${Math.ceil(bytes / 32)} slots)`);
+  console.log(
+    `image size      ${bytes} bytes (${Math.ceil(bytes / 32)} slots)`,
+  );
   console.log(`estimated gas   ${gas.toLocaleString()}`);
   console.log(`base gas price  ${Number(gasPrice) / 1e9} gwei`);
-  console.log(`L2 exec cost    ${eth.toFixed(8)} ETH  (~$${(eth * usd).toFixed(4)})`);
+  console.log(
+    `L2 exec cost    ${eth.toFixed(8)} ETH  (~$${(eth * usd).toFixed(4)})`,
+  );
   console.log(`note: excludes L1 data fee (usually small post-4844)`);
 }

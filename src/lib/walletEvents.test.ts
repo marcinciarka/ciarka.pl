@@ -143,12 +143,12 @@ describe("sameAccount", () => {
 
   it("treats two nulls as the same and one null as different", () => {
     expect(sameAccount(null, null)).toBe(true);
-    expect(sameAccount("0xAbC0000000000000000000000000000000000123", null)).toBe(
-      false,
-    );
-    expect(sameAccount(null, "0xAbC0000000000000000000000000000000000123")).toBe(
-      false,
-    );
+    expect(
+      sameAccount("0xAbC0000000000000000000000000000000000123", null),
+    ).toBe(false);
+    expect(
+      sameAccount(null, "0xAbC0000000000000000000000000000000000123"),
+    ).toBe(false);
   });
 });
 

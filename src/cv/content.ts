@@ -54,11 +54,7 @@ const core = [
   "CSS Modules · Tailwind · WebGL · Web Audio",
 ];
 
-const availability = [
-  "Remote · CET",
-  "B2B contract",
-  "Available now",
-];
+const availability = ["Remote · CET", "B2B contract", "Available now"];
 const education = ["BA, Advertising Photography\nWarszawska Szkoła Reklamy"];
 const languages = ["Polish — native · English — professional"];
 
@@ -77,7 +73,14 @@ const jaksietumieszka: Project = {
   tags: ["TypeScript", "React", "MapLibre GL", "Fastify", "SQLite"],
 };
 
-const shared = { name: "Marcin Ciarka", contact, core, availability, education, languages };
+const shared = {
+  name: "Marcin Ciarka",
+  contact,
+  core,
+  availability,
+  education,
+  languages,
+};
 
 export const variants: CvContent[] = [
   {
@@ -140,7 +143,13 @@ export const variants: CvContent[] = [
         link: "supersmooth.fi",
         href: "https://supersmooth.fi/",
         body: "Co-founded a self-custodial DeFi app. Set up a separate staging environment seeded from production data (indexer backfill ~60 h to ~20 min); split unit tests across five runners (~15 to ~4 min); measured the market-data pipeline before rebuilding it (6,204 to 1,206 RPC requests per run); built a read-only MCP server for AI agents.",
-        tags: ["TypeScript", "PostgreSQL", "Ponder", "Render", "GitHub Actions"],
+        tags: [
+          "TypeScript",
+          "PostgreSQL",
+          "Ponder",
+          "Render",
+          "GitHub Actions",
+        ],
       },
       jaksietumieszka,
       {
@@ -212,7 +221,13 @@ export const variants: CvContent[] = [
         link: "supersmooth.fi",
         href: "https://supersmooth.fi/",
         body: "Co-founded a self-custodial investing app. Set up a separate staging environment seeded from production data (event backfill ~60 h to ~20 min); split unit tests across five runners (~15 to ~4 min); measured the market-data pipeline before rebuilding it (6,204 to 1,206 node requests per run); built a read-only MCP server for AI agents.",
-        tags: ["TypeScript", "PostgreSQL", "Event indexing", "Render", "GitHub Actions"],
+        tags: [
+          "TypeScript",
+          "PostgreSQL",
+          "Event indexing",
+          "Render",
+          "GitHub Actions",
+        ],
       },
       jaksietumieszka,
       {

@@ -45,7 +45,7 @@ describe("CONTRACT_DEPLOYED", () => {
     expect(CONTRACT_ADDRESS).toMatch(/^0x[0-9a-fA-F]{40}$/);
     expect(CONTRACT_DEPLOYED).toBe(
       (CONTRACT_ADDRESS as string) !==
-        "0x0000000000000000000000000000000000000000"
+        "0x0000000000000000000000000000000000000000",
     );
   });
 });
@@ -159,7 +159,9 @@ describe("pageTokenIds", () => {
   it("defaults to GALLERY_PAGE_SIZE when no page size is given", () => {
     expect(pageTokenIds(40, 0)).toHaveLength(GALLERY_PAGE_SIZE);
     expect(pageTokenIds(40, 0)[0]).toBe(40n);
-    expect(pageTokenIds(40, 0).at(-1)).toBe(40n - BigInt(GALLERY_PAGE_SIZE) + 1n);
+    expect(pageTokenIds(40, 0).at(-1)).toBe(
+      40n - BigInt(GALLERY_PAGE_SIZE) + 1n,
+    );
   });
 });
 
@@ -171,7 +173,8 @@ describe("hexToBase64 / hexBytesToDataUrl", () => {
 
   it("round-trips through atob back to the original bytes", () => {
     const bytes = Uint8Array.from({ length: 50 }, (_, i) => i % 256);
-    const hex = "0x" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    const hex =
+      "0x" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
     const b64 = hexToBase64(hex);
     const decoded = atob(b64);
     const decodedBytes = Uint8Array.from(decoded, (c) => c.charCodeAt(0));
@@ -182,7 +185,8 @@ describe("hexToBase64 / hexBytesToDataUrl", () => {
     // A byte length that isn't a clean multiple of small chunk sizes, so a
     // chunking bug at a boundary would show up as a mismatch here.
     const bytes = Uint8Array.from({ length: 137 }, (_, i) => (i * 7) % 256);
-    const hex = "0x" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    const hex =
+      "0x" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
     const wholeAtOnce = hexToBase64(hex, 1_000_000);
     const tinyChunks = hexToBase64(hex, 3);
     const defaultChunk = hexToBase64(hex);

@@ -58,10 +58,7 @@ type Mintable = "ok" | "seed-taken" | "wallet-minted" | null;
 // of formatted totals (usd is null when the Chainlink read failed — the ETH
 // row still stands on its own).
 type Estimate =
-  | null
-  | "loading"
-  | "error"
-  | { eth: string; usd: string | null };
+  null | "loading" | "error" | { eth: string; usd: string | null };
 
 // The aurora this (already-minted) wallet owns. null = not looked up,
 // "loading" = in flight, "none" = nothing found / lookup failed.
@@ -79,7 +76,7 @@ const SIZE_BLOCKED_MESSAGE =
   "This aurora encodes to more than 16 kB, which is too large to live on-chain. Try a new aurora — most of them fit.";
 
 const buttonClass =
-  "rounded-full border border-glass-border bg-glass px-4 py-2 font-mono text-xs text-muted backdrop-blur-xl transition-colors hover:border-ember/60 hover:text-text disabled:cursor-default disabled:opacity-45 disabled:hover:border-glass-border disabled:hover:text-muted";
+  "rounded-lg border border-text/15 bg-ink/50 px-3.5 py-2 text-[0.8125rem] font-medium text-muted backdrop-blur-md transition-colors hover:border-text/35 hover:bg-ink/70 hover:text-text disabled:cursor-default disabled:opacity-45 disabled:hover:border-text/15 disabled:hover:bg-ink/50 disabled:hover:text-muted";
 
 const primaryButtonClass =
   "rounded-full border border-ember/60 bg-ember/10 px-4 py-2 font-mono text-xs text-ember backdrop-blur-xl transition-colors hover:bg-ember/20 disabled:cursor-default disabled:opacity-45 disabled:hover:bg-ember/10";

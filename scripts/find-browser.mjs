@@ -14,17 +14,17 @@ function playwrightShells() {
   const linux = join(homedir(), ".cache", "ms-playwright");
   const root = existsSync(cache) ? cache : linux;
   if (!existsSync(root)) return [];
-  return readdirSync(root)
-    .filter((d) => d.startsWith("chromium_headless_shell-"))
-    // Directory names end in a build number; highest is newest.
-    .sort(
-      (a, b) => Number(b.split("-").pop()) - Number(a.split("-").pop()),
-    )
-    .flatMap((d) => [
-      join(root, d, "chrome-mac", "headless_shell"),
-      join(root, d, "chrome-mac-arm64", "headless_shell"),
-      join(root, d, "chrome-linux", "headless_shell"),
-    ]);
+  return (
+    readdirSync(root)
+      .filter((d) => d.startsWith("chromium_headless_shell-"))
+      // Directory names end in a build number; highest is newest.
+      .sort((a, b) => Number(b.split("-").pop()) - Number(a.split("-").pop()))
+      .flatMap((d) => [
+        join(root, d, "chrome-mac", "headless_shell"),
+        join(root, d, "chrome-mac-arm64", "headless_shell"),
+        join(root, d, "chrome-linux", "headless_shell"),
+      ])
+  );
 }
 
 const CANDIDATES = [

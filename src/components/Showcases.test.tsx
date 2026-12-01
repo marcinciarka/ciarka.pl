@@ -11,12 +11,17 @@ const byId = (id: string) => {
 
 describe("blockLink", () => {
   it("prefers the case study", () => {
-    expect(blockLink(byId("aurora"))).toEqual({ label: "Case study", href: "/aurora/" });
+    expect(blockLink(byId("aurora"))).toEqual({
+      label: "Case study",
+      href: "/aurora/",
+    });
   });
 
   // The live stream is quiet since the wind-down; the recording shows it working.
   it("points an archived showcase at its recording", () => {
-    expect(blockLink(byId("summer-resonance")).href).toBe("/recordings/resonance_web.mp4");
+    expect(blockLink(byId("summer-resonance")).href).toBe(
+      "/recordings/resonance_web.mp4",
+    );
   });
 
   it("falls back to the live site", () => {

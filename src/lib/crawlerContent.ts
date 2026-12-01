@@ -9,12 +9,7 @@
 //
 // Wired in vite.config.ts: the fallback and JSON-LD are substituted into
 // index.html, robots.txt / llms.txt / sitemap.xml are emitted as build assets.
-import type {
-  ContactLink,
-  Identity,
-  Showcase,
-  WorkEntry,
-} from "../content.ts";
+import type { ContactLink, Identity, Showcase, WorkEntry } from "../content.ts";
 
 export type CrawlerStats = { commits: number; pullRequests: number };
 
@@ -92,8 +87,11 @@ export function renderPersonJsonLd(content: CrawlerContent): string {
   // an entity-resolution system that this Marcin Ciarka is one specific person
   // with these accounts, distinct from anyone else carrying the name. Every
   // profile that provably belongs to him goes here.
-  const sameAs = [identity.github, identity.linkedin, identity.npmProfile]
-    .filter((v): v is string => !!v);
+  const sameAs = [
+    identity.github,
+    identity.linkedin,
+    identity.npmProfile,
+  ].filter((v): v is string => !!v);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -147,7 +145,8 @@ export function renderStaticFallback(content: CrawlerContent): string {
         `<h3>${escapeHtml(entry.role)} · ${escapeHtml(entry.company)} <small>(${escapeHtml(entry.period)})</small></h3>`,
         `<p>${escapeHtml(entry.summary)}</p>`,
         ...(entry.links ?? []).map(
-          (l) => `<p><a href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a></p>`,
+          (l) =>
+            `<p><a href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a></p>`,
         ),
         `<ul>`,
         ...entry.details.map(

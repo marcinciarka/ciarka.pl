@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { contactCopied, contactLinks, identity } from "../content";
 import type { ContactLink } from "../content";
 import { track } from "../lib/track";
+import { buttonPrimary, buttonSecondary } from "./pillClass";
 
 // 24x24 single-path glyphs, currentColor-filled so they inherit link hover.
 const ICONS: Record<ContactLink["icon"], string> = {
@@ -33,25 +34,16 @@ function Icon({ name }: { name: ContactLink["icon"] }) {
   );
 }
 
-// Icon tiles rather than full-width rows. The handle itself moves to the
-// title/aria-label - the label caption keeps each glyph legible without
-// restating the value.
-// w-full because the accented tiles are wrapped in a col-span-2 grid cell
-// rather than being grid items themselves.
-const TILE =
-  "group flex w-full flex-col items-center justify-center gap-2 rounded-xl border px-2 py-3.5 transition-colors";
+// The four handles are plain icon links; GitHub and the CV (the `accent`
+// links) use the hero's button styles, the CV as the primary one. The handle
+// itself sits in the title/aria-label.
+const LINK_PLAIN =
+  "group inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-ember";
 
-const TILE_PLAIN =
-  "border-glass-border bg-glass text-text hover:border-ember/60 hover:text-ember";
-
-// The accented pair sits on the ember tint so the CV cannot be mistaken for
-// one more handle.
-const TILE_ACCENT =
-  "border-ember/45 bg-ember/12 text-ember hover:border-ember hover:bg-ember/20";
-
-const CAPTION = "font-mono text-[0.7rem] transition-colors";
-const CAPTION_PLAIN = "text-muted group-hover:text-ember";
-const CAPTION_ACCENT = "text-ember";
+function tileClass(link: ContactLink) {
+  if (!link.accent) return LINK_PLAIN;
+  return link.icon === "cv" ? buttonPrimary : buttonSecondary;
+}
 
 function ContactTile({ link }: { link: ContactLink }) {
   const [copied, setCopied] = useState(false);
@@ -62,16 +54,12 @@ function ContactTile({ link }: { link: ContactLink }) {
     return () => clearTimeout(t);
   }, [copied]);
 
-  const tile = `${TILE} ${link.accent ? TILE_ACCENT : TILE_PLAIN}`;
+  const tile = tileClass(link);
 
   const body = (
     <>
       <Icon name={link.icon} />
-      <span
-        className={`${CAPTION} ${link.accent ? CAPTION_ACCENT : CAPTION_PLAIN}`}
-      >
-        {copied ? contactCopied : link.label}
-      </span>
+      <span>{copied ? contactCopied : link.label}</span>
     </>
   );
 
@@ -149,22 +137,23 @@ export function Contact() {
             {identity.location}
           </p>
         </div>
-        {/* Four handles on the top row, then GitHub and the CV as two wide
-            accented tiles. Split on the data's `accent` flag rather than on
-            array index, so reordering contactLinks cannot break the layout. */}
-        <div className="mt-8 grid w-full grid-cols-4 gap-2 lg:mt-0 lg:ml-auto lg:max-w-sm">
-          {contactLinks
-            .filter((link) => !link.accent)
-            .map((link) => (
-              <ContactTile key={link.icon} link={link} />
-            ))}
-          {contactLinks
-            .filter((link) => link.accent)
-            .map((link) => (
-              <div key={link.icon} className="col-span-2">
-                <ContactTile link={link} />
-              </div>
-            ))}
+        {/* Split on the data's `accent` flag rather than on array index, so
+            reordering contactLinks cannot break the layout. */}
+        <div className="mt-8 flex flex-col gap-6 lg:mt-0 lg:items-end">
+          <div className="flex flex-wrap gap-3">
+            {contactLinks
+              .filter((link) => link.accent)
+              .map((link) => (
+                <ContactTile key={link.icon} link={link} />
+              ))}
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            {contactLinks
+              .filter((link) => !link.accent)
+              .map((link) => (
+                <ContactTile key={link.icon} link={link} />
+              ))}
+          </div>
         </div>
       </div>
     </section>

@@ -28,11 +28,13 @@ type AuroraGalleryProps = {
   active: boolean;
   canLoadSky: boolean;
   onLoadSky: (seed: number) => void;
+  // Load this aurora and open it full screen; absent when already there.
+  onOpenSkyView?: (seed: number) => void;
   cacheEpoch: number;
 };
 
 const buttonClass =
-  "rounded-full border border-glass-border bg-glass px-4 py-2 font-mono text-xs text-muted backdrop-blur-xl transition-colors hover:border-ember/60 hover:text-text disabled:cursor-default disabled:opacity-45 disabled:hover:border-glass-border disabled:hover:text-muted";
+  "rounded-lg border border-text/15 bg-ink/50 px-3.5 py-2 text-[0.8125rem] font-medium text-muted backdrop-blur-md transition-colors hover:border-text/35 hover:bg-ink/70 hover:text-text disabled:cursor-default disabled:opacity-45 disabled:hover:border-text/15 disabled:hover:bg-ink/50 disabled:hover:text-muted";
 
 const primaryButtonClass =
   "rounded-full border border-ember/60 bg-ember/10 px-4 py-2 font-mono text-xs text-ember backdrop-blur-xl transition-colors hover:bg-ember/20";
@@ -89,6 +91,7 @@ export function AuroraGallery({
   active,
   canLoadSky,
   onLoadSky,
+  onOpenSkyView,
   cacheEpoch,
 }: AuroraGalleryProps) {
   const [page, setPage] = useState(0);
@@ -253,6 +256,15 @@ export function AuroraGallery({
                   className={primaryButtonClass}
                 >
                   load this aurora
+                </button>
+              )}
+              {canLoadSky && onOpenSkyView && (
+                <button
+                  type="button"
+                  onClick={() => onOpenSkyView(selected.seed)}
+                  className={buttonClass}
+                >
+                  open in sky view
                 </button>
               )}
               <div className="flex flex-wrap gap-2">

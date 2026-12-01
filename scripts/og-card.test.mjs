@@ -76,8 +76,10 @@ describe("og-card.html carries nothing that can go stale", () => {
     const suspects = (body.match(/\b[A-Z][a-zA-Z]{3,}\b/g) ?? []).filter(
       (word) => !content.includes(word),
     );
-    expect(suspects, `unknown proper nouns in card: ${suspects.join(", ")}`)
-      .toEqual([]);
+    expect(
+      suspects,
+      `unknown proper nouns in card: ${suspects.join(", ")}`,
+    ).toEqual([]);
   });
 
   it("still declares the size index.html advertises", () => {

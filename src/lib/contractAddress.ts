@@ -11,8 +11,7 @@ export const CONTRACT_ADDRESS =
 // flow is not live — SkyControls uses this to hide the gallery pill and
 // MintPanel to render nothing, rather than shipping UI that always fails.
 export const CONTRACT_DEPLOYED =
-  (CONTRACT_ADDRESS as string) !==
-  "0x0000000000000000000000000000000000000000";
+  (CONTRACT_ADDRESS as string) !== "0x0000000000000000000000000000000000000000";
 
 // Decision-gate value: an aurora NFT snapshot must fit on-chain cheaply.
 // Enforced client-side before capture is offered for mint, and again in

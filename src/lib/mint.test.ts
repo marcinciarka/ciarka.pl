@@ -96,9 +96,9 @@ describe("estimateMint guard ordering", () => {
       bytes: 20_000,
     };
     const account = "0x0000000000000000000000000000000000dEaD" as const;
-    await expect(estimateMint(account, 12345, oversized)).rejects.toBeInstanceOf(
-      ImageTooLargeError,
-    );
+    await expect(
+      estimateMint(account, 12345, oversized),
+    ).rejects.toBeInstanceOf(ImageTooLargeError);
   });
 
   it("throws WebpRequiredError for a non-WebP snapshot, before the size guard", async () => {
@@ -231,7 +231,9 @@ describe("findMintedToken", () => {
   it("returns null when nothing has been minted", async () => {
     const { findMintedToken } = await withClient({
       readContract: ({ functionName }) =>
-        functionName === "totalMinted" ? Promise.resolve(0n) : Promise.resolve(null),
+        functionName === "totalMinted"
+          ? Promise.resolve(0n)
+          : Promise.resolve(null),
       multicall: () => Promise.resolve([]),
     });
     const result = await findMintedToken(
@@ -253,11 +255,16 @@ describe("findMintedToken", () => {
           contracts.map((c) => ({
             status: "success",
             // Token 2 belongs to `account`; others belong to someone else.
-            result: c.args[0] === 2n ? account : "0xdead000000000000000000000000000000dead",
+            result:
+              c.args[0] === 2n
+                ? account
+                : "0xdead000000000000000000000000000000dead",
           })),
         ),
     });
-    const result = await findMintedToken(account.toLowerCase() as `0x${string}`);
+    const result = await findMintedToken(
+      account.toLowerCase() as `0x${string}`,
+    );
     expect(result).toEqual({ tokenId: 2n, seed: 777 });
   });
 
@@ -265,9 +272,13 @@ describe("findMintedToken", () => {
     const owner = "0xAAAA111111111111111111111111111111111111";
     const { findMintedToken } = await withClient({
       readContract: ({ functionName }: { functionName: string }) =>
-        functionName === "totalMinted" ? Promise.resolve(1n) : Promise.resolve(42),
+        functionName === "totalMinted"
+          ? Promise.resolve(1n)
+          : Promise.resolve(42),
       multicall: ({ contracts }) =>
-        Promise.resolve(contracts.map(() => ({ status: "success", result: owner }))),
+        Promise.resolve(
+          contracts.map(() => ({ status: "success", result: owner })),
+        ),
     });
     const result = await findMintedToken(owner.toLowerCase() as `0x${string}`);
     expect(result).toEqual({ tokenId: 1n, seed: 42 });
@@ -276,7 +287,9 @@ describe("findMintedToken", () => {
   it("returns null when no owned token matches", async () => {
     const { findMintedToken } = await withClient({
       readContract: ({ functionName }: { functionName: string }) =>
-        functionName === "totalMinted" ? Promise.resolve(2n) : Promise.resolve(null),
+        functionName === "totalMinted"
+          ? Promise.resolve(2n)
+          : Promise.resolve(null),
       multicall: ({ contracts }) =>
         Promise.resolve(
           contracts.map(() => ({

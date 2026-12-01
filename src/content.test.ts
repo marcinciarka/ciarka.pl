@@ -61,11 +61,20 @@ describe("claims the audits found unverifiable or false", () => {
       /Where the habits came from/i,
       "cover-letter register, duplicates the summary",
     ],
-    [/\b6\s*kB/i, "size script exists, no limit is encoded (git analysis 2026-10)"],
-    [/Wagmi v2/i, "no wagmi v2 migration in git; WalletConnect v2 is what shipped"],
+    [
+      /\b6\s*kB/i,
+      "size script exists, no limit is encoded (git analysis 2026-10)",
+    ],
+    [
+      /Wagmi v2/i,
+      "no wagmi v2 migration in git; WalletConnect v2 is what shipped",
+    ],
     [/84k|84,000|17 statements/i, "commit-message figure, never measured"],
     [/aphelion/i, "internal codename; the public name is Supersmooth"],
-    [/Dec 2025/i, "Supersmooth start date stays private (spec: undated side project)"],
+    [
+      /Dec 2025/i,
+      "Supersmooth start date stays private (spec: undated side project)",
+    ],
     [/1,648|48%/, "commit share dates the Supersmooth overlap"],
     [
       /risk-automation layer|can never collide/i,
@@ -75,10 +84,22 @@ describe("claims the audits found unverifiable or false", () => {
     // Disproved by the 2026-12-01 primary-source audit
     // (job-tracker/docs/job-hunt/claims-ledger.md).
     [/11 min to about 3|11 to ~3/i, "CI runs show ~15 to ~4 min, not 11 to 3"],
-    [/brought Morpho Blue|Morpho Blue's isolated markets/i, "Morpho Blue markets were mostly Piekarczyk's"],
-    [/defend itself|2\.5% clear/i, "2022 automation was Piekarczyk/Konowrocki's; 2.5% was a ticket slider bound"],
-    [/yield engines|brought Aave in/i, "Aave and stEthYield.ts were started by colleagues"],
-    [/every position (is )?held|approached \$200M|sole author/i, "overclaims: perps off-Safe, TVL from 2025, 1 non-Marcin auth commit"],
+    [
+      /brought Morpho Blue|Morpho Blue's isolated markets/i,
+      "Morpho Blue markets were mostly Piekarczyk's",
+    ],
+    [
+      /defend itself|2\.5% clear/i,
+      "2022 automation was Piekarczyk/Konowrocki's; 2.5% was a ticket slider bound",
+    ],
+    [
+      /yield engines|brought Aave in/i,
+      "Aave and stEthYield.ts were started by colleagues",
+    ],
+    [
+      /every position (is )?held|approached \$200M|sole author/i,
+      "overclaims: perps off-Safe, TVL from 2025, 1 non-Marcin auth commit",
+    ],
     [
       /two (more|later) incidents|handled two more|20 minutes into/i,
       "11 Feb 2025 was the planned launch window, not an incident; incident start time is unrecorded",
@@ -160,4 +181,3 @@ describe("showcases", () => {
     }
   });
 });
-

@@ -1,10 +1,22 @@
-// The hero's top-right pill styling, shared by SkyControls and the aurora
-// showcase card so the two control surfaces cannot drift apart.
+// Shared button styles: the hero pair, the top-right aurora controls, the
+// showcase actions and the contact buttons all read from here so the control
+// surfaces cannot drift apart.
 //
 // Its own module rather than an export from SkyControls: the showcase card
 // needs the string, not the controls, and importing the component for it
 // would put SkyControls - and through it AuroraModal, AuroraGallery and
 // MintPanel - into the dependency graph of a presentational card that uses
 // none of them.
+export const buttonPrimary =
+  "group inline-flex items-center gap-2 rounded-lg bg-ember px-5 py-3 text-sm font-semibold text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_24px_-8px_rgba(255,180,84,0.55)] transition-[background-color,box-shadow] hover:bg-[#ffc174] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_10px_28px_-8px_rgba(255,180,84,0.7)]";
+
+export const buttonSecondary =
+  "inline-flex items-center gap-2 rounded-lg border border-text/15 bg-ink/50 px-5 py-3 text-sm font-medium text-text backdrop-blur-md transition-colors hover:border-text/35 hover:bg-ink/70";
+
+// Small version of buttonSecondary for the aurora controls. A fixed height,
+// not vertical padding, so icon-only and text pills line up in one row.
 export const pillClass =
-  "flex items-center gap-2 rounded-full border border-glass-border bg-glass px-4 py-2 font-mono text-xs backdrop-blur-xl transition-colors hover:border-ember/60 hover:text-text disabled:cursor-default disabled:opacity-45 disabled:hover:border-glass-border disabled:hover:text-muted";
+  "flex h-9 items-center gap-2 rounded-lg border border-text/15 bg-ink/50 px-3.5 text-[0.8125rem] font-medium backdrop-blur-md transition-colors hover:border-text/35 hover:bg-ink/70 hover:text-text disabled:cursor-default disabled:opacity-45 disabled:hover:border-text/15 disabled:hover:bg-ink/50 disabled:hover:text-muted";
+
+// Square pill for a single icon (✕, play, sky view).
+export const iconPillClass = `${pillClass} w-9 justify-center px-0`;

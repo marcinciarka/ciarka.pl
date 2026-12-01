@@ -40,8 +40,7 @@ export function subscribeAccountsChanged(
     // Anything that is not a 20-byte hex address is "no account", not an
     // account with a strange name: an empty string would otherwise render a
     // wallet row with a blank address.
-    const valid =
-      typeof next === "string" && /^0x[0-9a-fA-F]{40}$/.test(next);
+    const valid = typeof next === "string" && /^0x[0-9a-fA-F]{40}$/.test(next);
     handler(valid ? (next as `0x${string}`) : null);
   };
   p.on("accountsChanged", listener);
@@ -50,7 +49,8 @@ export function subscribeAccountsChanged(
     // Injected providers are inconsistent here: some ship removeListener, some
     // only off. Detaching with the wrong one silently leaks the listener.
     const detach = p.removeListener ?? p.off;
-    if (typeof detach === "function") detach.call(p, "accountsChanged", listener);
+    if (typeof detach === "function")
+      detach.call(p, "accountsChanged", listener);
   };
 }
 
