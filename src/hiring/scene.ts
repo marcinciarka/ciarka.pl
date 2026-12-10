@@ -143,6 +143,18 @@ export function chest({ pose, x, y }: Figure): Point {
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
+/** The same picture, anchored where `like` keeps its hips. Hanging poses
+ *  anchor at the hands and seated ones at the seat; a jump blends into
+ *  poses anchored under the hips, and without this the body would skip by
+ *  the difference as the blend starts. */
+function reanchor({ pose, x, y }: Figure, like: Pose): Figure {
+  return {
+    pose: { ...pose, x: like.x, y: like.y },
+    x: x + pose.x - like.x,
+    y: y + pose.y - like.y,
+  };
+}
+
 /** Where the man is and what he is doing, t milliseconds into the run. */
 export function figureAt(t: number, { hits, lastHitAt }: Progress): Figure {
   const seconds = t / 1000;
@@ -170,22 +182,31 @@ export function figureAt(t: number, { hits, lastHitAt }: Progress): Figure {
     if (t >= end + BREAK_MS && i < STAGES.length - 1) continue;
     const zone = ZONE_X[i];
     if (t >= end) {
-      return running(zone + ZONE_W[STAGES[i].id] + (t - end) * RUN_SPEED);
+      const exit = zone + ZONE_W[STAGES[i].id];
+      const runX = exit + (t - end) * RUN_SPEED;
+      const k = (t - end) / LEAVE_MS;
+      if (k >= 1) return running(runX);
+      // Most stages leave him short of where the run picks up: at the desk,
+      // in the chair, up on the bars. He hops off and lands in his stride,
+      // higher the further short he is: over the desk, over the interviewer.
+      // A hit after `end` is the next hurdle, not part of this stage.
+      const last = stageFigure(i, end, {
+        hits,
+        lastHitAt: lastHitAt <= end ? lastHitAt : -Infinity,
+      });
+      const stride = run(seconds);
+      const from = reanchor(last, stride);
+      const height = Math.min(30, Math.max(0, exit - from.x) * 0.75);
+      const hop = {
+        pose: leap(k, height, mix(from.pose, stride, k)),
+        x: lerp(from.x, runX, ease(k)),
+        y: lerp(from.y, GROUND, ease(k)),
+      };
+      // The camera glides down to the ground and does not ride the arc.
+      const level = last.focus?.y ?? chest(last).y;
+      return { ...hop, focus: { x: hop.x, y: lerp(level, HIT_Y, ease(k)) } };
     }
-    const done = Math.min(NOTE_COUNT[i], Math.max(0, hits - FIRST_NOTE[i]));
-    // Each hit moves things on by one step, eased over a moment so the move
-    // reads as a move and not a jump cut.
-    const steps = done === 0 ? 0 : done - 1 + ease(sinceHit / 160);
-    const figure = STAGE_FIGURE[STAGES[i].id]({
-      p: (t - start) / ROUND_MS,
-      t,
-      zone,
-      done,
-      steps,
-      total: NOTE_COUNT[i],
-      sinceHit: done ? sinceHit : Infinity,
-      next: NOTES[hits],
-    });
+    const figure = stageFigure(i, t, { hits, lastHitAt });
     // He arrives at a run. Blend from there into the stage over a moment.
     const arrive = ease((t - start) / 180);
     if (arrive >= 1) return figure;
@@ -204,6 +225,29 @@ export function figureAt(t: number, { hits, lastHitAt }: Progress): Figure {
     };
   }
   return running(END_X);
+}
+
+/** How long the hop off an obstacle takes. It has to land before the
+ *  earliest tap the next hurdle accepts, or the two jumps would overlap. */
+const LEAVE_MS = 300;
+
+/** Stage `i`'s own figure at time t, without the run in and out. */
+function stageFigure(i: number, t: number, { hits, lastHitAt }: Progress) {
+  const sinceHit = t - lastHitAt;
+  const done = Math.min(NOTE_COUNT[i], Math.max(0, hits - FIRST_NOTE[i]));
+  // Each hit moves things on by one step, eased over a moment so the move
+  // reads as a move and not a jump cut.
+  const steps = done === 0 ? 0 : done - 1 + ease(sinceHit / 160);
+  return STAGE_FIGURE[STAGES[i].id]({
+    p: (t - STAGE_STARTS[i]) / ROUND_MS,
+    t,
+    zone: ZONE_X[i],
+    done,
+    steps,
+    total: NOTE_COUNT[i],
+    sinceHit: done ? sinceHit : Infinity,
+    next: NOTES[hits],
+  });
 }
 
 type StageInput = {
@@ -236,7 +280,7 @@ const STAGE_FIGURE: Record<StageId, (input: StageInput) => Figure> = {
       return {
         pose: leap(over, 6, climb(steps)),
         x: lerp(x, zone + ZONE_W.dsa, over),
-        y: lerp(GROUND - height + 15, GROUND, ease(over)),
+        y: lerp(GROUND - height + 5, GROUND, ease(over)),
       };
     }
     return { pose: climb(steps), x, y: GROUND - height + 5 };
@@ -267,11 +311,13 @@ const STAGE_FIGURE: Record<StageId, (input: StageInput) => Figure> = {
       return { pose: swing(angle), ...hands(angle), focus: bottom };
     }
     const k = (p - SWING_RELEASE) / (1 - SWING_RELEASE);
-    const from = hands(reach);
+    // The flight is plotted under his hips, not at his hands.
+    const stride = run(t / 1000);
+    const from = reanchor({ pose: swing(reach), ...hands(reach) }, stride);
     const flying = {
-      pose: leap(k, 10, mix(swing(reach), run(t / 1000), ease(k * 2))),
-      x: lerp(from.x + HANG * Math.sin(reach), zone + ZONE_W.design, k),
-      y: lerp(from.y + HANG + 10, GROUND, ease(k)),
+      pose: leap(k, 10, mix(from.pose, stride, ease(k * 2))),
+      x: lerp(from.x, zone + ZONE_W.design, k),
+      y: lerp(from.y, GROUND, ease(k)),
     };
     // The camera leaves the rope and catches up with him as he flies.
     const follow = ease(k * 2);
@@ -541,17 +587,32 @@ const INTERVIEW = bakeAt(4, GROUND - 18, 68, GROUND, (ctx) => {
   rect(ctx, C.muted, 41, TABLE_TOP - 2, 4, 1);
 });
 
-const QUESTION = sprite(
-  [
-    ".EE..", //
-    "E..E.",
-    "...E.",
-    "..E..",
-    ".....",
-    "..E..",
-  ],
-  { E: C.ember },
-);
+/** A question mark in 2px strokes with a dark outline, so it stands off the
+ *  sky and the beat markers it flies past. */
+const QUESTION = (() => {
+  const glyph = [
+    ".EEEE.", //
+    "EE..EE",
+    "....EE",
+    "...EE.",
+    "..EE..",
+    "..EE..",
+    "......",
+    "..EE..",
+    "..EE..",
+  ];
+  const on = (x: number, y: number) => glyph[y - 1]?.[x - 1] === "E";
+  const rows = Array.from({ length: glyph.length + 2 }, (_, y) =>
+    Array.from({ length: glyph[0].length + 2 }, (_, x) => {
+      if (on(x, y)) return "E";
+      const near = [-1, 0, 1].some((dx) =>
+        [-1, 0, 1].some((dy) => on(x + dx, y + dy)),
+      );
+      return near ? "o" : ".";
+    }).join(""),
+  );
+  return sprite(rows, { E: C.ember, o: C.ink });
+})();
 
 const FULCRUM = sprite(
   [
@@ -712,9 +773,9 @@ const PROPS: Record<
       const away = note.at - t;
       if (away > 600 || away < -220) continue;
       const qx = Math.round(x + 16 + away * 0.07);
-      ctx.drawImage(QUESTION, qx, GROUND - 26);
-      rect(ctx, C.emberDim, qx + 6, GROUND - 23, 2, 1);
-      rect(ctx, C.emberDim, qx + 10, GROUND - 23, 1, 1);
+      ctx.drawImage(QUESTION, qx, GROUND - 30);
+      rect(ctx, C.emberDim, qx + 9, GROUND - 25, 3, 1);
+      rect(ctx, C.emberDim, qx + 14, GROUND - 25, 1, 1);
     }
   },
   culture(ctx, x, t, view) {

@@ -11,6 +11,7 @@ import {
   COURSE_END,
   GATE_SCORE,
   GRADES,
+  NOTES,
   STAGES,
   STAGE_GATE,
   STAGE_OFFER,
@@ -395,7 +396,7 @@ function onTap(at: number) {
     const grade = c.run.grades[index];
     c.lastHitAt = t;
     fx.hit(grade);
-    music.hit(grade);
+    music.hit(grade, c.startedAt + NOTES[index].at);
     const by = multiplier(index);
     pop(
       `+${number(GRADES[grade].points * by)} ${GRADES[grade].name}`,

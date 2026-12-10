@@ -197,12 +197,13 @@ export function seated(t: number): Pose {
 }
 
 /** Folded down over his knees, to let a question pass over his head. */
+/** Flinching from a question: tipped back in the chair, forearms up over
+ *  his head. Bowing forward read as begging for the job. */
 export const SEATED_DUCK = pose({
   ...SEAT,
-  lean: 1.15,
-  look: 2,
-  armNear: [0.6, 1.4],
-  armFar: [0.7, 1.4],
+  lean: -0.45,
+  armNear: [2.4, 1.1],
+  armFar: [2.2, 1.3],
 });
 
 /** Hanging from a rope that is `angle` off vertical, anchored at the hands.

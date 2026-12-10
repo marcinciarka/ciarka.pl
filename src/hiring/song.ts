@@ -1,14 +1,24 @@
-// The notes of the background music, kept apart from the synth in music.ts so
-// they are easy to tweak and to check. A minor, at the tempo of the course.
+// The notes of the background music, kept apart from the playback in music.ts
+// so they are easy to tweak and to check. The A section of "A Minor
+// Breakbeat", a song the user made in Suno, played on an 8-bit console at the
+// tempo of the course (140 BPM; the original runs at 143 to 146).
 //
 // Pitches are semitones above A2 (110 Hz): 12 is A3, 24 is A4, 36 is A5.
-// Patterns are one character per sixteenth note. In drum patterns a digit is
-// how hard the hit is (1 quiet to 9 full) and "." is a rest.
+// Drum and arpeggio patterns are one character per sixteenth note and loop
+// over the round, so a 16-character pattern plays twice and a 32-character
+// one once. A digit is how hard the hit is (1 quiet to 9 full), "." a rest,
+// and in an arpeggio "-" holds the chord. Melodies and bass lines are written
+// like a tracker: one token per sixteenth, a note name ("A4", "G#4"), "-" to
+// hold the note before, "." for a rest. "|" only marks the bars for the eye.
+//
+// Everything here comes out as events on a sixteenth step (`courseEvents`),
+// so nothing can fall between the steps of the grid.
 
 import {
   BEAT_MS,
   BREAK_MS,
   COURSE_END,
+  NOTES,
   ROUND_MS,
   STAGES,
   STAGE_STARTS,
@@ -16,9 +26,10 @@ import {
 
 export const STEP_MS = BEAT_MS / 4;
 const LEAD_IN_STEPS = Math.round(STAGE_STARTS[0] / STEP_MS);
-const ROUND_STEPS = Math.round(ROUND_MS / STEP_MS);
+export const ROUND_STEPS = Math.round(ROUND_MS / STEP_MS);
 export const BREAK_STEPS = Math.round(BREAK_MS / STEP_MS);
 export const COURSE_STEPS = Math.round(COURSE_END / STEP_MS);
+const LAST = STAGES.length - 1;
 
 /** Where a step of the course track falls: the lead-in, a round, the break
  *  after a round, or past the end. `pos` counts steps from the start of it. */
@@ -33,158 +44,473 @@ export function where(step: number) {
     : { part: "break", round, pos: pos - ROUND_STEPS };
 }
 
-// A minor, F, C, G: one chord per bar, in that order, round after round.
-// A round is two bars, so the even rounds play Am-F and the odd ones C-G.
-export const ROOTS = [0, -4, 3, -2];
+// The song's A section is eight bars, a chord a bar: Am G F G | Am G F E. A
+// round is two bars, so rounds 1 to 4 walk through it in order. Rounds 5 and
+// 6 are the first four bars of the B section, F | G | Am | Am G, which the
+// song too reaches straight from the A section's E. Each break holds the
+// chord before it. Voiced around A3, under the tune, for the arpeggio
+// channel.
 export const CHORDS = [
-  [12, 15, 19, 24],
-  [8, 12, 15, 20],
-  [15, 19, 22, 27],
-  [10, 14, 17, 22],
+  [12, 15, 19], // A minor: A C E
+  [10, 14, 17], // G: G B D
+  [8, 12, 15], // F: F A C
+  [11, 14, 19], // E major: G# B E
 ];
-/** The bass note that walks into each chord: G# to A, G to F, G to C, A to G. */
-export const APPROACH = [-1, -2, -2, 0];
+export const ROOTS = [0, -2, -4, -5];
+/** The chords of each round, one per half bar. */
+const ROUND_CHORDS = [
+  [0, 0, 1, 1],
+  [2, 2, 1, 1],
+  [0, 0, 1, 1],
+  [2, 2, 3, 3],
+  [2, 2, 1, 1],
+  [0, 0, 0, 1],
+];
 
-/** Index into CHORDS. A break holds the chord of the bar before it. */
+/** Index into CHORDS. The lead-in sits on the E that leads into A minor. */
 export function chordAt(step: number) {
   const { part, round, pos } = where(step);
-  if (part === "intro") return 0;
-  if (part === "break") return (2 * round + 1) % 4;
-  return (2 * round + (pos < 16 ? 0 : 1)) % 4;
+  if (part === "intro") return 3;
+  if (part === "break") return ROUND_CHORDS[round][3];
+  return part === "round" ? ROUND_CHORDS[round][Math.floor(pos / 8)] : 0;
 }
 
-// The band for each round, one bar that plays twice. Bass letters: r root,
-// o octave up, f fifth, p a note that walks into the next chord.
-// `tune` has one pitch per tap of that round (the "x" in STAGES[i].notes), so
-// the lead plays the rhythm the player taps. `arp` is the arpeggio's step
-// length in sixteenths, 0 for none.
-export const ROUNDS = [
+/** The steps the player taps on, hurdles included. Only these get the tap
+ *  cue, so it always means "tap now". */
+const TAPS = new Set(NOTES.map((n) => Math.round(n.at / STEP_MS)));
+
+type Drums = { kick: string; snare: string; hat: string; open: string };
+type Part = Drums & {
+  /** Tracker lines for pulse 1 and the triangle. */
+  lead: string;
+  bass: string;
+  /** The arpeggio channel's rhythm. */
+  arp: string;
+};
+
+// The tune is the song's lead vocal, note for note on its own sixteenths,
+// with the slides it sings into some notes (A# into B, C# into D) left out.
+// Rounds 1 and 2 are bars 8 to 11 of the song, round 3 is bars 20 and 21 (the
+// repeat of bars 12 and 13, which has more notes), round 4 is bars 14 and 15.
+// Rounds 5 and 6 are bars 24 to 27, the start of the B section, where the
+// voice climbs to D5 and then drops low (the woodwinds and brass that double
+// it settle its octave where the pitch tracker could not). The break before
+// round 5 is the second half of bar 23, the song's own way into B. The other
+// breaks are written for the game from the same motifs.
+//
+// The drums are the song's breakbeat: the kick on 1 and on the "and" of 3,
+// the snare on 2 and 4, eighth-note hats, more kicks and ghost notes as it
+// goes, and B's 3+3+2 kicks at the top. The bass plays the roots in the
+// song's syncopated eighths. Nothing drops out from one round to the next:
+// the arpeggio gets busier (and moves up an octave over B's low tune), the
+// hats go to sixteenths, the echo, a harmony and the riser come in, and the
+// pulse widths get thinner and brighter. Every downbeat gets a crash, a kick
+// and the bass on the chord's root.
+export const ROUNDS: (Part & {
+  /** Pulse widths of the lead and the arpeggio. */
+  duty: number;
+  arpDuty: number;
+  /** Semitones the arpeggio is moved by, to keep it off the tune. */
+  arpShift: number;
+  harmony: boolean;
+  brk: Part & { toms: string; riser: boolean };
+})[] = [
   {
-    // screening call: kick, backbeat, bass and the first tune
-    kick: "6...6...6...6...",
-    snare: "....4.......4...",
-    hat: "................",
+    // screening call: Am, G. Bars 8 and 9.
+    kick: "9.........8.....",
+    snare: "....8.......8...",
+    hat: "5.3.5.3.5.3.5.3.",
     open: "................",
-    bass: "r..r..r.r..r..r.",
-    arp: 0,
-    pad: false,
-    stab: false,
-    tune: [31, 27, 32, 27],
+    lead: "A4 - - - A4 - B4 - - - - - C5 - D5 - | D5 E5 - E5 E5 - C5 - C5 - - - - D5 - -",
+    bass: "A2 - A2 - A2 - A2 - A2 - A2 - A2 - A2 G2 | G2 - G2 - G2 - G2 - G2 - G2 - G2 - G2 F2",
+    arp: "7--5--5-",
+    duty: 0.5,
+    arpDuty: 0.125,
+    arpShift: 0,
+    harmony: false,
+    brk: {
+      kick: "9...9...",
+      snare: "....9...",
+      hat: "5.3.....",
+      open: "........",
+      toms: "......32",
+      lead: "E5 - D5 - B4 - C5 D5",
+      bass: "G2 - G2 - G2 - A2 G2",
+      arp: "7---7---",
+      riser: false,
+    },
   },
   {
-    // DSA round: offbeat hats, the bass walks into the chord changes
-    kick: "7...7...7...7...",
-    snare: "....5.......5...",
-    hat: "..6...6...6...6.",
+    // DSA round: F, G. Bars 10 and 11.
+    kick: "9.........8...6.",
+    snare: "....8.......8...",
+    hat: "5.3.5.3.5.3.5.33",
     open: "................",
-    bass: "r..r..r.r..r..p.",
-    arp: 0,
-    pad: false,
-    stab: false,
-    tune: [31, 34, 29, 26, 29],
+    lead: "A4 - - - - A4 - B4 - - B4 - C5 - D5 - | D5 E5 - - - - C5 - - - - - - D5 - -",
+    bass: "F2 - F2 F2 - - F2 F2 F2 F2 - F2 - - F2 F2 | G2 - G2 G2 G2 - - G2 G2 G2 - G2 - - G2 G2",
+    arp: "7-5-5-5-",
+    duty: 0.5,
+    arpDuty: 0.125,
+    arpShift: 0,
+    harmony: false,
+    brk: {
+      kick: "9...9...",
+      snare: "....9...",
+      hat: "5.3.5...",
+      open: "........",
+      toms: ".....321",
+      lead: "E5 - - D5 C5 - D5 -",
+      bass: "G2 - G2 - G2 - G#2 -",
+      arp: "7-5-7-5-",
+      riser: false,
+    },
   },
   {
-    // take-home task: eighth hats with ghosts, an arpeggio, octave jumps
-    kick: "8...8...8...8..4",
-    snare: "....6.......6...",
-    hat: "3.6.3.6.3.6.3.6.",
-    open: "................",
-    bass: "r..r..o.r..r..p.",
-    arp: 2,
-    pad: false,
-    stab: false,
-    tune: [36, 31, 27, 31, 32, 34, 36, 32, 27],
+    // take-home task: Am, G. Bars 20 and 21.
+    kick: "9......6..8.....",
+    snare: "....8..3....8...",
+    hat: "5.3.5.335.3.5.33",
+    open: "..............................5.",
+    lead: "B4 - - - - B4 C5 - C5 - - C5 - D5 - - | C5 - C5 B4 - - A4 - - - E4 - G4 - G4 -",
+    bass: "A2 - A2 A2 - A2 A2 A2 A2 A2 - A2 - - A2 A2 | G2 - G2 G2 - G2 G2 G2 G2 G2 - G2 - - G2 G2",
+    arp: "7-55-5-5",
+    duty: 0.25,
+    arpDuty: 0.25,
+    arpShift: 0,
+    harmony: false,
+    brk: {
+      kick: "9..79...",
+      snare: "....9..6",
+      hat: "5.3.5.3.",
+      open: "........",
+      toms: "..3..32.",
+      lead: "B4 - D5 - C5 - B4 G4",
+      bass: "G2 - G2 G2 G2 - A2 G2",
+      arp: "7-557-55",
+      riser: true,
+    },
   },
   {
-    // system design, the breather: long high notes over a pad
-    kick: "9...9...9...9...",
-    snare: "....7.......7...",
-    hat: "..5...5...5...5.",
-    open: "................",
-    bass: "r.....r.r.....p.",
-    arp: 2,
-    pad: true,
-    stab: false,
-    tune: [39, 34, 38, 34, 41],
+    // system design: F, E. Bars 14 and 15, with a harmony below.
+    kick: "9......6..8...7.",
+    snare: "....8..3..3.8..3",
+    hat: "5343534353435343",
+    open: "..............................5.",
+    lead: ".  A4 - - - - - - A4 A4 E4 - - E4 A4 E4 | G#4 - - G#4 - - A4 - A4 - - B4 - - - -",
+    bass: "F2 - F2 F2 - - F2 F2 - F2 - F2 - - F2 F2 | E2 - E2 E2 - - E2 - E2 E2 - E2 - - E2 E2",
+    arp: "7-557-55",
+    duty: 0.25,
+    arpDuty: 0.125,
+    arpShift: 0,
+    harmony: true,
+    brk: {
+      kick: "9..79...",
+      snare: "..3.9..7",
+      hat: "52325...",
+      open: "........",
+      toms: ".....32.",
+      lead: "A3 - - . E3 - - E3",
+      bass: "E2 - - E2 E2 - E2 -",
+      arp: "75557555",
+      riser: true,
+    },
   },
   {
-    // behavioral interview: sixteenth hats, open hats, a faster arpeggio
-    kick: "9...9...9...9.4.",
-    snare: "....8..2....8...",
-    hat: "52.352.352.352.3",
-    open: "..6...6...6...6.",
-    bass: "r..r..o.r..o..p.",
-    arp: 1,
-    pad: true,
-    stab: false,
-    tune: [36, 39, 43, 44, 39, 41, 39, 36],
+    // behavioral interview: F, G. Bars 24 and 25, B's high phrase, with
+    // its 3+3+2 kicks.
+    kick: "9..6..7...8...7.",
+    snare: "....9..3.3..9.3.",
+    hat: "6343634363436343",
+    open: "..............5.",
+    lead: ".  .  .  A3 - - F4 - D5 - C5 - D5 - A4 - | B4 - - C5 - G4 - - - G4 D4 - - - - -",
+    bass: "F2 - - F2 - F2 F2 F2 - - F2 - - - F2 F2 | G2 - G2 - - - - - - G2 - G2 G2 G2 G2 -",
+    arp: "7555755575557555",
+    duty: 0.25,
+    arpDuty: 0.25,
+    arpShift: 12,
+    harmony: true,
+    brk: {
+      kick: "9.7.9.7.",
+      snare: "..5.9.79",
+      hat: "5353....",
+      open: "........",
+      toms: ".3...32.",
+      lead: "G4 - - G4 D4 - - -",
+      bass: "G2 - G2 - G2 - G#2 -",
+      arp: "75557555",
+      riser: true,
+    },
   },
   {
-    // culture fit: everything, plus saw stabs on the push before each beat
-    kick: "9...9..49...9.4.",
-    snare: "....9..2....9.3.",
-    hat: "63.463.463.463.4",
-    open: "..7...7...7...7.",
-    bass: "r..ror..r..ro.p.",
-    arp: 1,
-    pad: true,
-    stab: true,
-    tune: [39, 43, 41, 39, 46, 43, 41, 46, 43, 41, 38],
+    // culture fit: Am, then G for the last two beats. Bars 26 and 27, B's
+    // low answer. A crash on both bars, double kicks.
+    kick: "9..7..7...88.7..",
+    snare: "....9..4.4.39.45",
+    hat: "6464646464646464",
+    open: "..............6.",
+    lead: "D4 - - E4 - - E4 - - E4 A3 - B3 - C4 - | B4 B4 - C5 - - C4 - C4 G3 - - G3 - - -",
+    bass: "A2 - A2 A2 - - A2 - A2 - A2 A2 A2 A2 A2 - | A2 - A2 - A2 - A2 - A2 A2 - B2 - B2 G2 G2",
+    arp: "8666866686668666",
+    duty: 0.125,
+    arpDuty: 0.25,
+    arpShift: 12,
+    harmony: true,
+    brk: {
+      kick: "9.7.9.77",
+      snare: "4.6.9799",
+      hat: "6464....",
+      open: "........",
+      toms: ".32..321",
+      lead: "D4 - E4 - G4 - B4 -",
+      bass: "G2 G2 - G2 G2 - G#2 -",
+      arp: "86668666",
+      riser: true,
+    },
   },
 ];
 
-/** The lead-in: a count of four kicks over a dark bass. */
-export const INTRO = {
-  kick: "6...6...6...6...",
+/** The lead-in: bar 7 of the song's intro, the E before the A section: the
+ *  voice holds E, rises to B and picks up on G into the tune, and the bass
+ *  anticipates the A. Kick and hats only, no snare, so it does not sound
+ *  like a count-in. */
+export const INTRO: Part = {
+  kick: "9.........8.....",
   snare: "................",
-  hat: "................",
+  hat: "....4.4.4..4.44.",
   open: "................",
-  bass: "r.......r.......",
+  lead: "E4 - - - - - - - . E4 . B4 - - G4 -",
+  bass: "E2 - - - E2 - - - - - - . . E3 A2 -",
+  arp: "6-......",
 };
 
-/** Snare over the last beat of the lead-in and of every round. */
-export const FILL = "8.69";
-
-/** A two-beat break: kick and bass drop out under a rising noise, then the
- *  hurdle gets a hit and the toms run down into the next round. Tom digits
- *  pick the drum, 3 high to 1 low. */
-export const BREAK = {
-  kick: "....9...",
-  snare: "....9...",
-  toms: ".....321",
+const LETTERS: Record<string, number> = {
+  C: -9,
+  D: -7,
+  E: -5,
+  F: -4,
+  G: -2,
+  A: 0,
+  B: 2,
 };
 
-/** For each round, one entry per half beat: the tune's pitch and how many
- *  half beats it rings, or null between taps. */
-export const PHRASES = STAGES.map((stage, round) => {
-  const taps = [...stage.notes].flatMap((c, i) => (c === "x" ? [i] : []));
-  const phrase: ({ pitch: number; halves: number } | null)[] = [
-    ...stage.notes,
-  ].map(() => null);
-  taps.forEach((at, i) => {
-    const next = taps[i + 1] ?? stage.notes.length;
-    phrase[at] = { pitch: ROUNDS[round].tune[i], halves: next - at };
+/** "A5" to 36: semitones above A2. */
+export function pitchOf(name: string) {
+  const [, letter, sharp, octave] = /^([A-G])(#?)(\d)$/.exec(name)!;
+  return LETTERS[letter] + (sharp ? 1 : 0) + (Number(octave) - 2) * 12;
+}
+
+export const tokens = (line: string) =>
+  line.replace(/\|/g, " ").trim().split(/\s+/);
+
+type Note = { pitch: number; steps: number };
+
+/** One entry per step of a tracker line: the note that starts there and how
+ *  many steps it lasts, or null. */
+function track(line: string) {
+  const all = tokens(line);
+  return all.map((t, i): Note | null => {
+    if (t === "-" || t === ".") return null;
+    let steps = 1;
+    while (all[i + steps] === "-") steps++;
+    return { pitch: pitchOf(t), steps };
   });
-  return phrase;
-});
+}
 
-/** The quiet track before and after the course, at a slower step. */
+/** For each round, its melody and then its break's, one entry per step. */
+export const MELODIES = ROUNDS.map((r) => track(`${r.lead} ${r.brk.lead}`));
+const BASSES = ROUNDS.map((r) => track(`${r.bass} ${r.brk.bass}`));
+const INTRO_LEAD = track(INTRO.lead);
+const INTRO_BASS = track(INTRO.bass);
+
+/** One thing to play on a step. Lengths are in steps, velocities 0 to 1. */
+export type Event =
+  | { voice: "kick" | "snare" | "clap" | "crash" | "cue"; v: number }
+  | { voice: "hat"; v: number; open: boolean }
+  | { voice: "tom"; which: 1 | 2 | 3; v: number }
+  | { voice: "riser"; steps: number; v: number }
+  | { voice: "bass" | "pluck"; pitch: number; steps: number; v: number }
+  | {
+      voice: "lead" | "chip";
+      pitch: number;
+      steps: number;
+      v: number;
+      duty: number;
+    }
+  | {
+      voice: "arp" | "pad";
+      pitches: number[];
+      steps: number;
+      v: number;
+      duty: number;
+    }
+  | { voice: "stab"; pitches: number[]; v: number }
+  | { voice: "energy"; value: number };
+
+/** How hard a pattern hits on `pos`, 0 for a rest or a hold. */
+const hitOf = (pattern: string, pos: number) => {
+  const c = pattern[pos % pattern.length];
+  return c && /\d/.test(c) ? Number(c) / 9 : 0;
+};
+
+function drums(d: Drums & { toms?: string }, pos: number, out: Event[]) {
+  const v = (p: string) => hitOf(p, pos);
+  if (v(d.kick)) out.push({ voice: "kick", v: v(d.kick) });
+  if (v(d.snare)) out.push({ voice: "snare", v: v(d.snare) });
+  if (v(d.open)) out.push({ voice: "hat", v: v(d.open), open: true });
+  else if (v(d.hat)) out.push({ voice: "hat", v: v(d.hat), open: false });
+  const tom = Number(d.toms?.[pos]);
+  if (tom) out.push({ voice: "tom", which: tom as 1 | 2 | 3, v: 0.8 });
+}
+
+/** The arpeggio chord starting on `pos`, held for its "-"s. */
+function arpNote(
+  pattern: string,
+  pos: number,
+  chord: number,
+  duty: number,
+  out: Event[],
+  shift = 0,
+) {
+  const v = hitOf(pattern, pos);
+  if (!v) return;
+  let steps = 1;
+  while (pattern[(pos + steps) % pattern.length] === "-") steps++;
+  const pitches = CHORDS[chord].map((p) => p + shift);
+  out.push({ voice: "arp", pitches, steps, v, duty });
+}
+
+/** The nearest chord tone at least a minor third below `pitch`, or above it
+ *  where below would sink into the bass: a harmony that never rubs against
+ *  the chord. */
+function harmonyOf(pitch: number, chord: number) {
+  const tones = CHORDS[chord].map((p) => p % 12);
+  const isTone = (p: number) => tones.includes(((p % 12) + 12) % 12);
+  let below = pitch - 3;
+  while (!isTone(below)) below--;
+  if (below >= 12) return below;
+  let above = pitch + 3;
+  while (!isTone(above)) above++;
+  return above;
+}
+
+/** The tune and the bass on one step. Notes stop a little short of the next
+ *  one, so each gets a fresh attack. Accents on the beat. */
+function lines(
+  lead: Note | null,
+  bass: Note | null,
+  pos: number,
+  duty: number,
+  harmony: boolean,
+  chord: number,
+  out: Event[],
+) {
+  if (lead) {
+    const v = pos % 4 === 0 ? 0.95 : 0.8;
+    const steps = lead.steps * 0.85;
+    out.push({ voice: "lead", pitch: lead.pitch, steps, v, duty });
+    if (harmony) {
+      const pitch = harmonyOf(lead.pitch, chord);
+      out.push({ voice: "chip", pitch, steps, v, duty: 0.25 });
+    }
+  }
+  if (bass) {
+    const v = pos % 4 === 0 ? 1 : 0.8;
+    out.push({ voice: "bass", pitch: bass.pitch, steps: bass.steps * 0.9, v });
+  }
+}
+
+/** Everything the course track plays on `step`. */
+export function courseEvents(step: number): Event[] {
+  const { part, round, pos } = where(step);
+  const out: Event[] = [];
+  if (part === "end") return out;
+  const chord = chordAt(step);
+
+  if (part === "intro") {
+    if (pos === 0) out.push({ voice: "energy", value: 0 });
+    drums(INTRO, pos, out);
+    const duty = ROUNDS[0].duty;
+    lines(INTRO_LEAD[pos], INTRO_BASS[pos], pos, duty, false, chord, out);
+    arpNote(INTRO.arp, pos, chord, ROUNDS[0].arpDuty, out);
+    return out;
+  }
+
+  const r = ROUNDS[round];
+  if (TAPS.has(step)) out.push({ voice: "cue", v: 1 });
+  const at = part === "round" ? pos : ROUND_STEPS + pos;
+  lines(
+    MELODIES[round][at],
+    BASSES[round][at],
+    pos,
+    r.duty,
+    r.harmony,
+    chord,
+    out,
+  );
+
+  if (part === "break") {
+    drums(r.brk, pos, out);
+    arpNote(r.brk.arp, pos, chord, r.arpDuty, out, r.arpShift);
+    if (pos === 0 && r.brk.riser) {
+      out.push({ voice: "riser", steps: BREAK_STEPS, v: 0.5 + 0.1 * round });
+    }
+    return out;
+  }
+
+  if (pos === 0) out.push({ voice: "energy", value: round / LAST });
+  if (pos === 0 || (pos === 16 && round >= LAST - 1)) {
+    out.push({ voice: "crash", v: pos ? 0.6 : 0.8 + 0.04 * round });
+  }
+  drums(r, pos, out);
+  arpNote(r.arp, pos, chord, r.arpDuty, out, r.arpShift);
+  return out;
+}
+
+/** The quiet track before and after the course, at a slower step. It walks
+ *  the song's four chords, one per bar: Am G F E. */
 export const CALM = {
   stepMs: 190,
   kick: "4...............",
   hat: "....2.......2..1",
   bass: "r.........f.....",
-  /** Which chord tone the arpeggio plays on each eighth note. */
-  arp: [0, 1, 2, 3, 2, 1, 2, 3],
+  /** Which chord tone the arpeggio plays on each eighth note; 3 to 5 are an
+   *  octave up. */
+  arp: [0, 1, 2, 3, 2, 1, 2, 4],
 };
 
-/** The win: a run up a C major chord (where the last round's G wants to go),
- *  as [pitch, start, length] in sixteenths. */
+export function calmEvents(step: number): Event[] {
+  const bar = step % 16;
+  const chord = Math.floor(step / 16) % 4;
+  const out: Event[] = [];
+  if (step === 0) out.push({ voice: "energy", value: 0 });
+  if (bar % 2 === 0) {
+    const n = CALM.arp[bar / 2];
+    const pitch = CHORDS[chord][n % 3] + 12 * (1 + Math.floor(n / 3));
+    out.push({ voice: "pluck", pitch, steps: 1.6, v: bar % 8 ? 0.45 : 0.6 });
+  }
+  const kind = CALM.bass[bar];
+  if (kind !== ".") {
+    const pitch = ROOTS[chord] + (kind === "f" ? 7 : 0);
+    out.push({ voice: "bass", pitch, steps: 5, v: 0.5 });
+  }
+  const thump = hitOf(CALM.kick, bar);
+  if (thump) out.push({ voice: "kick", v: thump });
+  const tick = hitOf(CALM.hat, bar);
+  if (tick) out.push({ voice: "hat", v: tick, open: false });
+  return out;
+}
+
+/** The win: a run up an A major chord (where the last break's E wants to
+ *  go), as [pitch, start, length] in sixteenths. */
 export const FANFARE = [
-  [22, 0, 1],
-  [27, 1, 1],
-  [31, 2, 1],
-  [34, 3, 2],
-  [31, 5, 1],
-  [39, 6, 6],
+  [19, 0, 1],
+  [24, 1, 1],
+  [28, 2, 1],
+  [31, 3, 2],
+  [28, 5, 1],
+  [36, 6, 6],
 ];
+export const A_MAJOR = [24, 28, 31];
+
+/** The miss: a sad trombone, three steps down and a long last note. */
+export const SAD = [19, 18, 17, 16];

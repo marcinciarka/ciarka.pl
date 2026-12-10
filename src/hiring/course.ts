@@ -19,8 +19,10 @@ const BREAK_BEATS = 2;
 //
 // The run starts easy and ends hard. The first two rounds are slow, on the
 // beat and forgiving. Take-home is the first wall: a run of three and the
-// first taps off the beat. System design is a breather before the last two,
-// which start their groups off the beat. ASSUMPTION: a first-time player goes
+// first taps off the beat. System design is a breather before the last two.
+// Behavioral is one syncopated figure played twice. Culture fit is the hard
+// one: groups of one, two and three, then seven taps in a row to the end,
+// with the tightest window. ASSUMPTION: a first-time player goes
 // out around take-home. Nobody has measured it; the game_rejected events say
 // where runs really end.
 //
@@ -54,10 +56,10 @@ export const STAGES = [
   {
     id: "behavioral",
     label: "behavioral interview",
-    notes: ".x.x.x..x.xx.xx.",
+    notes: "x.xx.xx.x.xx.xx.",
     half: 90,
   },
-  { id: "culture", label: "culture fit", notes: "x.xx.xxx..xx.xxx", half: 80 },
+  { id: "culture", label: "culture fit", notes: "x.xx.xxx.xxxxxxx", half: 75 },
 ] as const;
 
 export type StageId = (typeof STAGES)[number]["id"];
@@ -87,7 +89,7 @@ export const NOTES: Note[] = [];
     if (index > 0) {
       // One hurdle halfway along the run to this stage.
       NOTES.push({
-        at: clock - BEAT_MS,
+        at: clock - BREAK_MS / 2,
         half: stage.half,
         stage: index,
         hurdle: true,
