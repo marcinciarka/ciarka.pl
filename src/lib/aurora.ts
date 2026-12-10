@@ -1,5 +1,6 @@
 import { dataUrlBytes, isWebpDataUrl, type AuroraSnapshot } from "./capture";
 import { seedToUniforms, type AuroraSeed } from "./seed";
+import { compileShader, linkProgram } from "./shader";
 
 const VERTEX_SRC = `
 attribute vec2 aPosition;
@@ -187,23 +188,6 @@ void main() {
 }
 `;
 
-function compileShader(
-  gl: WebGLRenderingContext,
-  type: number,
-  source: string,
-): WebGLShader {
-  const shader = gl.createShader(type);
-  if (!shader) throw new Error("Failed to create shader");
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const info = gl.getShaderInfoLog(shader);
-    gl.deleteShader(shader);
-    throw new Error(`Shader compile error: ${info}`);
-  }
-  return shader;
-}
-
 export type AuroraProgram = {
   program: WebGLProgram;
   positionBuffer: WebGLBuffer;
@@ -228,17 +212,11 @@ export function setupAuroraProgram(
 ): AuroraProgram | null {
   let program: WebGLProgram;
   try {
-    const vertexShader = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SRC);
-    const fragmentShader = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SRC);
-    const prog = gl.createProgram();
-    if (!prog) return null;
-    gl.attachShader(prog, vertexShader);
-    gl.attachShader(prog, fragmentShader);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      throw new Error(gl.getProgramInfoLog(prog) ?? "Program link error");
-    }
-    program = prog;
+    program = linkProgram(
+      gl,
+      compileShader(gl, gl.VERTEX_SHADER, VERTEX_SRC),
+      compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SRC),
+    );
   } catch (err) {
     console.warn("Aurora shader init failed", err);
     return null;

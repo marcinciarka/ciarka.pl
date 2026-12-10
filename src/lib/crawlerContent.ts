@@ -264,7 +264,12 @@ export function renderRobotsTxt(): string {
 
 // Every HTML page the build emits (see build.rolldownOptions.input in
 // vite.config.ts). The case studies are static HTML, so they need no fallback.
-export const SITE_PATHS = ["/", "/aurora/", "/jaksietumieszka/"] as const;
+export const SITE_PATHS = [
+  "/",
+  "/aurora/",
+  "/jaksietumieszka/",
+  "/hiring/",
+] as const;
 
 /**
  * One URL per page. `lastmod` comes from the stats payload

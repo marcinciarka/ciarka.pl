@@ -1,0 +1,701 @@
+/* The hiring game at /hiring/. Tokens come from src/index.css (@theme). Plain
+   CSS because the markup is one static page plus a few strings from main.ts.
+   Ember is the only interactive colour, as on the rest of the site.
+
+   The page is the game: a band as wide as the window with sky colour above it
+   and ground colour below. Everything the player reads or presses is inside
+   the band. */
+
+/* The site keeps room for a scrollbar on every page (index.css). This page
+   never scrolls, and that strip would be a gap beside the picture. */
+html:has(.hg) {
+  scrollbar-gutter: auto;
+  overflow: hidden;
+  /* No pull-to-refresh in the middle of a run. */
+  overscroll-behavior: none;
+}
+
+.hg {
+  /* How much of the site's name fits above the band, and how far the lines
+     under it are pushed down by the rest. The name is about 5 units tall. */
+  /* The space over the band: a little less than under it. */
+  --above: calc((100dvh - var(--h)) * 0.45);
+  --lift: min(var(--above), calc(5.5 * var(--u)));
+  --drop: calc(5.5 * var(--u) - var(--lift));
+  /* All type on the page is one pixel face, to go with the picture. It has
+     one weight, and a faked bold would smear the pixels. Every letter is a
+     full square wide, about twice the width of ordinary type, so text is
+     sized in --f, a little over half the picture's unit. */
+  --pixel: "Press Start 2P", ui-monospace, monospace;
+  --f: calc(var(--u) * 0.55);
+  font-synthesis: none;
+  /* The picture is this many game pixels wide (VIEW_W in scenery.ts). */
+  --w: 400;
+  /* The band's height. About 560px on a desktop; on a phone, whatever keeps
+     the 16:9 view a phone has always had. On a window wider than the picture
+     is at that height, it grows until the picture reaches both sides. Never
+     more than two thirds of the window's height, which leaves the cards
+     room over it; a phone on its side gets all of it (below). */
+  --tall: 66dvh;
+  --h: min(
+    100dvh,
+    max(min(var(--tall), 35rem, 56.25vw), calc(100vw * 90 / var(--w)))
+  );
+  /* The unit all type in the band is sized in: 1% of the width of a 16:9
+     picture of that height. It ties text to the size of the game's pixels,
+     and not to how wide the window happens to be. */
+  --u: calc(var(--h) / 56.25);
+
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: var(--above) auto 1fr;
+  color: var(--color-text);
+  font-family: var(--pixel);
+  line-height: 1.7;
+  /* PAGE in fx.ts is this colour: the band's top and bottom rows dissolve
+     into it. */
+  background: #020306;
+  /* A tap anywhere counts (main.ts). This stops the browser waiting to see
+     whether a tap is the start of a double-tap zoom, which would add its
+     delay to every timed tap. */
+  touch-action: manipulation;
+  /* An earlier pixel face joined "fi" into a shape that read as a capital A.
+     No joined letters, whatever the face. */
+  font-variant-ligatures: none;
+  /* It is a game: a double click or a long press must not select text. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hg-stage {
+  grid-row: 2;
+  position: relative;
+  height: var(--h);
+  /* Never wider than the picture itself. */
+  width: min(100%, calc(var(--h) * var(--w) / 90));
+  margin-inline: auto;
+}
+
+/* Cuts the picture to the band. The text over it is outside this box, so a
+   popup may fly past the band's edge and a card may hang below it. */
+.hg-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* The canvas is 400x90 real pixels. Scaling it up without smoothing is what
+   makes the picture pixel art. It fills the band's height and the band cuts
+   off whatever does not fit on the right. */
+.hg-view canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  aspect-ratio: var(--w) / 90;
+  image-rendering: pixelated;
+}
+
+/* fx.ts draws the game again on #fx with WebGL effects. The 2D canvas stays
+   as the fallback. */
+#fx {
+  display: none;
+  pointer-events: none;
+}
+
+.has-fx #fx {
+  display: block;
+}
+
+.has-fx #game {
+  visibility: hidden;
+}
+
+/* Text over the canvas. It is page text and not canvas text, so it stays
+   sharp at any size and can be animated with CSS. */
+.hg-steps,
+.hg-hud,
+.hg-title,
+.hg-logo,
+.hg-pops,
+.hg-stamp {
+  position: absolute;
+  pointer-events: none;
+  font-family: var(--pixel);
+}
+
+/* The site's name stands over the title until the first tap, when dust.ts
+   blows it away. Nothing else moves when it goes. It sits in the space above
+   the band where there is some (--lift); where the band starts at the top of
+   the window, as on a phone on its side, the title and the step labels sit
+   lower to leave it room. */
+.hg-logo {
+  inset: calc(-1 * var(--lift)) 0 auto;
+  text-align: center;
+  font-size: calc(9 * var(--f));
+  line-height: 1;
+}
+
+.hg-title {
+  inset: calc(2% + var(--drop)) 0 auto;
+  text-align: center;
+  font-size: calc(4.4 * var(--f));
+  line-height: 1.1;
+}
+
+/* During the course the round's name stands where the title was, and a card
+   covers it. The title stays for screen readers. */
+.hg-stage:has(.hg-panel:not([hidden])) .hg-title,
+.hg-hud:not([hidden]) + .hg-title {
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.hg-steps {
+  inset: calc(20% + var(--drop)) 0 auto;
+  font-size: max(0.5rem, calc(3.6 * var(--f)));
+  color: var(--color-muted);
+}
+
+/* main.ts puts each label over its step. On a phone the steps are close
+   together, so a label may take two lines. */
+.hg-steps span {
+  position: absolute;
+  width: calc(24 * var(--u));
+  transform: translateX(-50%);
+  text-align: center;
+  line-height: 1.1;
+  transition: color 0.2s;
+}
+
+.hg-steps span.is-reached {
+  color: var(--color-text);
+}
+
+.hg-hud {
+  inset: 3% 3% auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.hg-round {
+  font-size: calc(4.4 * var(--f));
+}
+
+.hg-round.is-new {
+  animation: hg-round 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes hg-round {
+  from {
+    transform: scale(2.2);
+    color: var(--color-ember);
+  }
+}
+
+.hg-score {
+  font-family: var(--pixel);
+  font-size: calc(4.4 * var(--f));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#mult {
+  color: var(--color-ember);
+  margin-right: 0.4em;
+}
+
+/* Popups start at the man: HIT_X in scene.ts is 44 of the picture's 90 rows
+   from the left. */
+.hg-pops {
+  left: calc(var(--h) * 44 / 90);
+  top: 30%;
+}
+
+.hg-pop {
+  position: absolute;
+  white-space: nowrap;
+  font-size: calc(4 * var(--f));
+  transform-origin: left bottom;
+  animation: hg-pop 0.8s ease-out forwards;
+}
+
+.hg-pop-great {
+  font-size: calc(5 * var(--f));
+  color: var(--color-aurora-1);
+}
+
+.hg-pop-perfect {
+  font-size: calc(6.5 * var(--f));
+  color: var(--color-ember);
+}
+
+.hg-pop-hype {
+  font-size: calc(7.5 * var(--f));
+  color: var(--color-aurora-2);
+  /* Above the score popups: below them it sat on the row of beat markers. */
+  top: -1.1em;
+  animation-duration: 1.1s;
+}
+
+.hg-pop-miss {
+  font-size: calc(6.5 * var(--f));
+  color: #ff8a8a;
+}
+
+@keyframes hg-pop {
+  from {
+    opacity: 1;
+    transform: translate(var(--shift), 0) rotate(var(--tilt)) scale(0.4);
+  }
+  20% {
+    transform: translate(var(--shift), -40%) rotate(var(--tilt)) scale(1.25);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--shift), -220%) rotate(var(--tilt)) scale(1);
+  }
+}
+
+.hg-stamp {
+  left: 50%;
+  top: 38%;
+  font-size: calc(11 * var(--f));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ff5d5d;
+  border: 0.09em solid currentColor;
+  border-radius: 0.12em;
+  padding: 0 0.25em;
+  transform: translate(-50%, -50%) rotate(-9deg);
+  animation: hg-stamp 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+/* The slip says it too, and sits in the same place. The site's name and
+   the step labels would stick out from behind a card. */
+.hg-stage:has(.hg-panel:not([hidden])) :is(.hg-stamp, .hg-logo, .hg-steps) {
+  display: none;
+}
+
+@keyframes hg-stamp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-9deg) scale(3.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hg-pop,
+  .hg-stamp,
+  .hg-round.is-new {
+    animation-duration: 0.01s;
+  }
+}
+
+/* The whole picture is one button, so the game has a real control for
+   keyboards and screen readers. */
+.hg-tap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hg-tap:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: -4px;
+}
+
+/* Everything the player presses is drawn like the picture: square corners,
+   hard edges, a hard shadow. They are still real buttons and links, for
+   keyboards and screen readers. Sizes follow the picture, within limits that
+   keep text readable and targets tappable. */
+.hg-panel {
+  font-size: clamp(0.65rem, calc(2.9 * var(--f)), 1.1rem);
+}
+
+/* A solid card that stands on a line just above the man's head and grows
+   upward from there, into the space over the band if it needs to. So he is
+   never behind it, however much it holds. */
+.hg-panel {
+  position: absolute;
+  bottom: 47%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 96%;
+  /* Its share of the band and the space above it. */
+  max-height: calc(var(--h) * 0.53 + var(--above) - 0.5rem);
+  display: grid;
+  gap: calc(1.8 * var(--u));
+  justify-items: center;
+  text-align: center;
+  padding: calc(3.5 * var(--u)) calc(7 * var(--u));
+  overflow-y: auto;
+  background: #05070d;
+  border: 2px solid var(--color-muted);
+  box-shadow: 0 calc(0.8 * var(--u)) 0 rgb(0 0 0 / 0.6);
+}
+
+/* The rejection slip is the tallest card, and he is flat on the ground by
+   then, so it may come further down. */
+.hg-panel:has(.hg-slip:not(.hg-slip-offer)) {
+  bottom: 27%;
+  max-height: calc(var(--h) * 0.73 + var(--above) - 0.5rem);
+}
+
+/* A phone on its side has no space over the band, so there the card takes
+   the picture and he waits behind it. */
+@media (orientation: landscape) and (max-height: 34rem) {
+  .hg {
+    --tall: 100dvh;
+  }
+
+  .hg-panel,
+  .hg-panel:has(.hg-slip:not(.hg-slip-offer)) {
+    top: 3%;
+    bottom: auto;
+    max-height: 94%;
+  }
+}
+
+/* The last card is in two parts, so he can dance in the open: the words in
+   a small card over his head, the buttons under the ground line, where they
+   may hang below the band. */
+.hg-panel:has(.hg-top) {
+  inset: 0;
+  transform: none;
+  display: block;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.hg-top,
+.hg-bottom {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 96%;
+  display: grid;
+  gap: calc(1.8 * var(--u));
+  justify-items: center;
+  text-align: center;
+  pointer-events: auto;
+}
+
+/* His head reaches 30% from the top at the height of the jump. */
+.hg-top {
+  bottom: 72%;
+  padding: calc(2.5 * var(--u)) calc(5 * var(--u));
+  background: #05070d;
+  border: 2px solid var(--color-muted);
+  box-shadow: 0 calc(0.8 * var(--u)) 0 rgb(0 0 0 / 0.6);
+}
+
+/* The ground line is 76% down. */
+.hg-bottom {
+  top: 80%;
+}
+
+/* The buttons take the bottom row's place. */
+.hg-stage:has(.hg-top) :is(.hg-bar, .hg-keys),
+.hg:has(.hg-top) .hg-rotate {
+  display: none;
+}
+
+@media (orientation: landscape) and (max-height: 34rem) {
+  /* No room over the band here, so the card is kept as flat as it goes. */
+  .hg-top {
+    top: 2%;
+    bottom: auto;
+    gap: calc(0.6 * var(--u));
+    padding: calc(1.2 * var(--u)) calc(3 * var(--u));
+  }
+
+  .hg-top .hg-lead {
+    max-width: none;
+  }
+
+  .hg-bottom {
+    top: auto;
+    bottom: 2%;
+  }
+}
+
+.hg-help {
+  font-family: var(--pixel);
+  font-size: 1.3em;
+}
+
+.hg-lead {
+  max-width: 46em;
+}
+
+.hg-cause {
+  color: #ff8a8a;
+}
+
+/* The one thing on the page worth selecting: the address, for a browser
+   where the mail link does nothing. */
+.hg-select,
+.hg-field {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.hg-field {
+  width: 100%;
+  padding: 0.6em;
+  border: 2px solid var(--color-muted);
+  background: var(--color-ink);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.hg-rules {
+  display: grid;
+  gap: 0.3em;
+  font-family: var(--pixel);
+}
+
+/* The note marker from the game, next to the line that explains it. */
+.hg-diamond {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.8em;
+  border: 0.14em solid currentColor;
+  transform: rotate(45deg);
+}
+
+.hg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6em;
+}
+
+.hg-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: clamp(2.75rem, calc(6 * var(--u)), 3.5rem);
+  padding: 0 1.4em;
+  border: 2px solid var(--color-muted);
+  background: var(--color-ink-raise);
+  box-shadow: 0 0.25em 0 rgb(0 0 0 / 0.6);
+  color: var(--color-text);
+  font-family: var(--pixel);
+  cursor: pointer;
+}
+
+.hg-btn:hover {
+  border-color: var(--color-ember);
+}
+
+.hg-btn:active {
+  transform: translateY(0.2em);
+  box-shadow: 0 0.05em 0 rgb(0 0 0 / 0.6);
+}
+
+.hg-btn:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 2px;
+}
+
+.hg-btn-primary {
+  background: var(--color-ember);
+  border-color: var(--color-ember);
+  color: var(--color-ink);
+  font-family: var(--pixel);
+}
+
+.hg-btn-quiet {
+  border-color: var(--color-glass-border);
+  color: var(--color-muted);
+}
+
+/* What to do, written on the ground under his feet. */
+.hg-hint {
+  position: absolute;
+  inset: 81.5% 0 auto;
+  font-size: clamp(0.6rem, calc(2.8 * var(--f)), 1rem);
+  line-height: 1.2;
+  padding-inline: 8%;
+  text-align: center;
+  pointer-events: none;
+  font-family: var(--pixel);
+  text-shadow: 0 0.1em 0 var(--color-ink);
+}
+
+/* Along the bottom edge, over everything: the sound switch and the way back
+   to the site on the left, the keys on the right. */
+.hg-bar,
+.hg-keys {
+  position: absolute;
+  bottom: 4%;
+  font-family: var(--pixel);
+  font-size: clamp(0.5rem, calc(1.9 * var(--f)), 0.75rem);
+  color: var(--color-muted);
+}
+
+.hg-bar {
+  left: 2%;
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+  white-space: nowrap;
+}
+
+.hg-keys {
+  right: 2%;
+  padding: 0.35em 0;
+}
+
+/* During a run a thumb that lands on the bar is a tap like any other, and
+   the way out of the game waits until the run is over. */
+.is-run .hg-bar {
+  pointer-events: none;
+}
+
+.is-run #skip {
+  display: none;
+}
+
+.hg-mark:hover,
+.hg-mark:focus-visible {
+  color: var(--color-ember);
+}
+
+.hg-mute {
+  min-height: 0;
+  padding: 0.35em 0.7em;
+  font-size: inherit;
+  color: inherit;
+  border-color: var(--color-glass-border);
+  background: rgb(7 11 20 / 0.7);
+  box-shadow: none;
+}
+
+.hg kbd {
+  font-family: var(--pixel);
+  font-size: 0.8em;
+  padding: 0.1em 0.45em;
+  margin-left: 0.5em;
+  border: 1px solid currentColor;
+  opacity: 0.7;
+}
+
+.hg-keys kbd {
+  margin: 0 0.15em 0 0.6em;
+}
+
+.hg-keys kbd:first-child {
+  margin-left: 0;
+}
+
+/* No keyboard to hint at on a touch screen. The site link takes the right
+   corner there, away from the help line. */
+@media (hover: none) {
+  .hg kbd,
+  .hg-keys {
+    display: none;
+  }
+
+  .hg-bar {
+    right: 2%;
+    justify-content: space-between;
+  }
+}
+
+.hg-slip {
+  font-family: var(--pixel);
+  background: #f3efe4;
+  color: #1c2233;
+  padding: 0.7em 1.2em;
+  transform: rotate(-1.2deg);
+  max-width: 30em;
+  box-shadow: 0.3em 0.3em 0 rgb(0 0 0 / 0.5);
+}
+
+.hg-slip-kicker {
+  font-size: 0.85em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #b3261e;
+}
+
+.hg-slip-offer .hg-slip-kicker {
+  color: #1d7a5f;
+}
+
+.hg-slip-score {
+  font-size: 1.5em;
+  font-family: var(--pixel);
+  line-height: 1.2;
+}
+
+.hg-slip-detail {
+  font-size: 0.9em;
+}
+
+/* Under the band, on a phone held upright, where the picture is small. */
+.hg-rotate {
+  display: none;
+  grid-row: 3;
+  margin: 3.5rem 1rem 0;
+  text-align: center;
+  font-family: var(--pixel);
+  font-size: 0.6rem;
+  color: var(--color-muted);
+}
+
+/* A phone held upright has a small picture and tall cards, so the band sits
+   lower and the cards get more room over it. */
+@media (orientation: portrait) {
+  .hg {
+    --above: calc((100dvh - var(--h)) * 0.62);
+  }
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .hg-rotate {
+    display: block;
+  }
+
+  /* Small picture, tappable buttons: the bottom row would sit on them. */
+  .hg-panel:not([hidden]) ~ .hg-bar {
+    display: none;
+  }
+
+  /* The picture is too small to hold the bottom row or a whole card, so
+     the row goes under the band and a card may hang below it. */
+  .hg-bar {
+    top: calc(100% + 0.5rem);
+    bottom: auto;
+  }
+}
+
+.hg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

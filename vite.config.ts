@@ -145,13 +145,15 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       // The case studies are static pages served at /aurora/ and
-      // /jaksietumieszka/. Keep SITE_PATHS in src/lib/crawlerContent.ts in step.
+      // /jaksietumieszka/, and the game is at /hiring/. Keep SITE_PATHS in
+      // src/lib/crawlerContent.ts in step.
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         aurora: fileURLToPath(new URL("./aurora/index.html", import.meta.url)),
         jaksietumieszka: fileURLToPath(
           new URL("./jaksietumieszka/index.html", import.meta.url),
         ),
+        hiring: fileURLToPath(new URL("./hiring/index.html", import.meta.url)),
       },
     },
   },

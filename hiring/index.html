@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hiring a software engineer: a small game - Marcin Ciarka</title>
+    <meta
+      name="description"
+      content="A one-button game about getting hired as a software engineer. Six interview rounds, one miss and you are out. I made it while looking for a job."
+    />
+    <meta name="author" content="Marcin Ciarka" />
+    <meta name="theme-color" content="#070b14" />
+    <link rel="canonical" href="https://ciarka.pl/hiring/" />
+    <meta
+      property="og:title"
+      content="Hiring a software engineer: a small game"
+    />
+    <meta
+      property="og:description"
+      content="Six interview rounds, one button, one miss and you are out. I made it while looking for a job, so there is also a shorter process."
+    />
+    <meta property="og:url" content="https://ciarka.pl/hiring/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://ciarka.pl/hiring-og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script
+      async
+      src="https://cloud.umami.is/script.js"
+      data-website-id="8589972c-eba7-40e1-9140-09e83bfa17d2"
+      data-domains="ciarka.pl"
+      data-performance="true"
+    ></script>
+    <script type="module" src="/src/hiring/main.ts"></script>
+  </head>
+
+  <body class="hg">
+    <main class="hg-stage">
+      <div class="hg-view">
+        <canvas id="game" width="400" height="90" aria-hidden="true"></canvas>
+        <canvas id="fx" aria-hidden="true"></canvas>
+      </div>
+      <div class="hg-steps" id="steps" aria-hidden="true"></div>
+      <div class="hg-hud" id="hud" aria-hidden="true" hidden>
+        <span class="hg-round" id="round"></span>
+        <span class="hg-score">
+          <span id="mult">×1</span>
+          <strong id="score">0</strong>
+        </span>
+      </div>
+      <h1 class="hg-title" id="title">Hiring in most professions</h1>
+      <p class="hg-logo" id="logo" aria-hidden="true">ciarka.pl</p>
+      <div class="hg-pops" id="pops" aria-hidden="true"></div>
+      <div class="hg-stamp" id="stamp" aria-hidden="true" hidden>Rejected</div>
+      <button
+        class="hg-tap"
+        id="tap"
+        type="button"
+        aria-label="Take the next step"
+      ></button>
+      <p class="hg-hint" id="hint">
+        A one-button game about getting hired. It needs JavaScript to run.
+      </p>
+      <div class="hg-panel" id="panel" hidden></div>
+      <div class="hg-bar">
+        <button class="hg-btn hg-mute" id="mute" type="button">Sound on</button>
+        <button class="hg-btn hg-mute" id="skip" type="button">
+          Skip the line
+        </button>
+        <a class="hg-mark" href="/">by Marcin Ciarka</a>
+      </div>
+      <p class="hg-keys">
+        <kbd>Space</kbd> tap <kbd>R</kbd> restart <kbd>M</kbd> sound
+      </p>
+      <p class="hg-sr" id="status" role="status"></p>
+    </main>
+    <p class="hg-rotate">Turn your phone sideways. The diamonds get bigger.</p>
+  </body>
+</html>

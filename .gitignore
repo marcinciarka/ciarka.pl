@@ -9,3 +9,4 @@ contracts/broadcast/
 contracts/lib/
 .playwright-mcp
 .DS_Store
+scratch
