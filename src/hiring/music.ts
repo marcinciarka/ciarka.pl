@@ -84,10 +84,6 @@ export function setMuted(value: boolean) {
   master?.gain.setTargetAtTime(value ? 0 : LEVEL, audio!.currentTime, 0.02);
 }
 
-/** Kept for main.ts. The course track works out the round from its own step
- *  count, which is exact; this call arrives up to a frame late. */
-export const setIntensity = (_level: number) => {};
-
 /** Browsers only allow sound after a tap or a key press, so this is called
  *  from the first one. Returns false where there is no Web Audio at all. */
 function ready(): boolean {

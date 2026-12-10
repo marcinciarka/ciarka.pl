@@ -26,7 +26,7 @@ import { dissolve } from "./dust";
 import { initFx } from "./fx";
 import * as music from "./music";
 import { VIEW_H, drawCourse, drawSteps, setShownWidth, stepX } from "./scene";
-import { REASONS, REASONS_PER_STAGE } from "./reasons";
+import { REASONS, nextReason } from "./reasons";
 import { decodeSlip, encodeSlip, slipLine, stageName, type Slip } from "./slip";
 
 const $ = <T extends HTMLElement>(id: string) =>
@@ -177,7 +177,6 @@ function startCourse() {
     cause: "",
     shownScore: 0,
   };
-  music.setIntensity(0);
   music.play("course", startedAt);
   track("game_start", { attempt: attempts });
   status.textContent = "The course has started.";
@@ -267,7 +266,7 @@ function finishCourse(c: Course) {
   slip = {
     stage,
     score: c.run.score,
-    reason: Math.floor(Math.random() * REASONS_PER_STAGE),
+    reason: nextReason(stage),
   };
   const props = {
     stage: stageName(stage),
@@ -353,9 +352,11 @@ function startMarcin(from: string) {
                ? `<button class="hg-btn hg-btn-quiet" data-act="retry">Play again <kbd>R</kbd></button>`
                : `<button class="hg-btn hg-btn-quiet" data-act="course">Play</button>`
            }
+           <button class="hg-btn hg-btn-quiet" data-act="mute"></button>
          </div>
          </div>`,
       );
+      showMute();
     },
   });
   show("Hiring Marcin", "One step.");
@@ -442,9 +443,13 @@ document.addEventListener("keydown", (event) => {
   onTap(event.timeStamp);
 });
 
+/** The switch in the bottom bar, and its twin on the last card, where the
+ *  bar is hidden. */
 function showMute() {
-  muteButton.textContent = music.isMuted() ? "Sound off" : "Sound on";
-  muteButton.setAttribute("aria-pressed", String(!music.isMuted()));
+  for (const button of document.querySelectorAll("#mute, [data-act=mute]")) {
+    button.textContent = music.isMuted() ? "Sound off" : "Sound on";
+    button.setAttribute("aria-pressed", String(!music.isMuted()));
+  }
 }
 function toggleMute() {
   music.setMuted(!music.isMuted());
@@ -508,6 +513,7 @@ panel.addEventListener("click", (event) => {
   else if (act === "marcin") startMarcin(target.dataset.from ?? "slip");
   else if (act === "retry") retry();
   else if (act === "share") void share(target);
+  else if (act === "mute") toggleMute();
   else if (act === "copy-email") {
     track("game_contact_click", { channel: "copy-email", ...slipProps() });
     void copy(identity.email, target, "Copied");
@@ -569,7 +575,6 @@ function frameCourse(now: number, c: Course) {
   };
   if (stage !== c.stage && c.result === null) {
     c.stage = stage;
-    music.setIntensity(stage);
     if (stage >= 0) banner(STAGES[stage].label);
   }
   // Three beats counted down to the first note, for a phone with no sound.

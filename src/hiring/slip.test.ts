@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STAGES } from "./course";
-import { REASONS, REASONS_PER_STAGE } from "./reasons";
+import { REASONS, REASONS_PER_STAGE, nextReason } from "./reasons";
 import { decodeSlip, encodeSlip } from "./slip";
 
 describe("slip", () => {
@@ -27,6 +27,14 @@ describe("slip", () => {
     expect(new Set(all).size).toBe(all.length);
     // The slip is a narrow card: a long line would wrap to three rows.
     for (const line of all) expect(line.length).toBeLessThanOrEqual(60);
+  });
+
+  it("shows a round's first line first, then every other line once", () => {
+    const seen = Array.from({ length: REASONS_PER_STAGE }, () => nextReason(1));
+    expect(seen[0]).toBe(0);
+    expect(new Set(seen).size).toBe(REASONS_PER_STAGE);
+    expect(nextReason(1)).toBe(0);
+    expect(nextReason(STAGES.length)).toBe(0);
   });
 
   it("rejects junk", () => {

@@ -158,7 +158,7 @@ html:has(.hg) {
 
 .hg-steps {
   inset: calc(20% + var(--drop)) 0 auto;
-  font-size: max(0.5rem, calc(3.6 * var(--f)));
+  font-size: max(0.625rem, calc(3.6 * var(--f)));
   color: var(--color-muted);
 }
 
@@ -550,7 +550,7 @@ html:has(.hg) {
   position: absolute;
   bottom: 4%;
   font-family: var(--pixel);
-  font-size: clamp(0.5rem, calc(1.9 * var(--f)), 0.75rem);
+  font-size: clamp(0.625rem, calc(1.9 * var(--f)), 0.75rem);
   color: var(--color-muted);
 }
 
@@ -658,7 +658,7 @@ html:has(.hg) {
 .hg-rotate {
   display: none;
   grid-row: 3;
-  margin: 3.5rem 1rem 0;
+  margin: 5rem 1rem 0;
   text-align: center;
   font-family: var(--pixel);
   font-size: 0.6rem;
@@ -684,10 +684,14 @@ html:has(.hg) {
   }
 
   /* The picture is too small to hold the bottom row or a whole card, so
-     the row goes under the band and a card may hang below it. */
+     the row goes under the band and a card may hang below it. At a size
+     that can be read the row is wider than the phone, so it takes two. */
   .hg-bar {
     top: calc(100% + 0.5rem);
     bottom: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0.4em;
   }
 }
 
