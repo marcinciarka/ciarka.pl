@@ -38,6 +38,7 @@ export type CvContent = {
 const contact: Link[] = [
   { text: "Warsaw, Poland" },
   { text: "cv@plamka.net", href: "mailto:cv@plamka.net" },
+  { text: "ciarka.pl", href: "https://ciarka.pl" },
   { text: "github.com/marcinciarka", href: "https://github.com/marcinciarka" },
   {
     text: "linkedin.com/in/marcin-ciarka-942405147",
@@ -47,11 +48,11 @@ const contact: Link[] = [
 ];
 
 const core = [
-  "TypeScript · React · Next.js (App Router, RSC)",
+  "TypeScript · React · Next.js (RSC)",
   "Node · Bun · PostgreSQL (Prisma, Kysely)",
   "AWS (ECS, Cognito) · Render · Docker · SST",
   "GitHub Actions CI/CD · Turborepo",
-  "CSS Modules · Tailwind · WebGL · Web Audio",
+  "CSS Modules · Tailwind · WebGL",
 ];
 
 const availability = ["Remote · CET", "B2B contract", "Available now"];
@@ -90,13 +91,13 @@ export const variants: CvContent[] = [
     summary:
       "Full-stack engineer, 10 years building for the web, the last four shipping production DeFi. I take repositories from empty to production and operate them after launch: auth, admin tooling, data pipelines, CI, and the incidents.",
     skills: {
-      title: "Web3",
+      title: "EVM",
       items: [
-        "viem · wagmi · WalletConnect v2",
-        "Safe smart accounts · EIP-1559",
-        "Ponder indexers · Chainlink feeds",
-        "BigNumber.js precision math",
-        "Multicall data pipelines",
+        "viem · wagmi · Safe smart accounts",
+        "Tx simulation · Safe batch transactions",
+        "Ponder indexers · event backfills",
+        "RPC cost: multicall, failover",
+        "Aave · Morpho · Spark · Sky",
       ],
     },
     experience: [
@@ -111,7 +112,7 @@ export const variants: CvContent[] = [
           },
           {
             name: "Institutional dashboard",
-            body: "Owned it: the UI, AWS Cognito user accounts and two-factor authentication.",
+            body: "Owned it: the UI, Cognito accounts and 2FA, on-chain role and cap admin, a Safe transaction queue with batch export.",
           },
           {
             name: "Production fixes",
@@ -119,19 +120,15 @@ export const variants: CvContent[] = [
           },
           {
             name: "Automation",
-            body: "Worked on the automation frontend in 2024: Stop-Loss, trailing Stop-Loss, partial take-profit; built the Morpho Blue automation end to end.",
+            body: "Worked on the automation frontend: Stop-Loss, trailing Stop-Loss, partial take-profit; built the Morpho Blue automation end to end.",
           },
           {
             name: "Platform",
             body: "Worked on the Spark, Sky and Aave V3 on Base integrations; rewrote the runtime config as a typed generator; split types out of ~1,500 files to break circular imports.",
           },
           {
-            name: "Reviews",
-            body: "Reviewed 515 colleagues' pull requests, about as many as I wrote.",
-          },
-          {
             name: "Oasis.app",
-            body: "Aave Earn and Multiply frontend, including a one-step open you can simulate without a wallet; Product Hub data backend; Next.js 13 upgrade; network switcher for Layer 2.",
+            body: "Aave Earn and Multiply frontend, including a one-step open you can simulate without a wallet; Product Hub data backend; Next.js 13 upgrade; per-network config and switcher for the Layer 2 launch.",
           },
         ],
       },
@@ -142,7 +139,7 @@ export const variants: CvContent[] = [
         name: "Supersmooth",
         link: "supersmooth.fi",
         href: "https://supersmooth.fi/",
-        body: "Co-founded a self-custodial DeFi app. Set up a separate staging environment seeded from production data (indexer backfill ~60 h to ~20 min); split unit tests across five runners (~15 to ~4 min); measured the market-data pipeline before rebuilding it (6,204 to 1,206 RPC requests per run); built a read-only MCP server for AI agents.",
+        body: "Co-founded a self-custodial DeFi app where each user gets their own Safe smart account. Set up a separate staging environment seeded from production data (indexer backfill ~60 h to ~20 min); split unit tests across five runners (~15 to ~4 min); measured the market-data pipeline before rebuilding it (6,204 to 1,206 RPC requests per run); built a read-only MCP server for AI agents.",
         tags: [
           "TypeScript",
           "PostgreSQL",
@@ -170,10 +167,10 @@ export const variants: CvContent[] = [
     skills: {
       title: "Practice",
       items: [
-        "Design systems & component libraries",
+        "CI & test speed (sharded runners)",
         "Real-time data (WebSockets, streaming)",
         "Data pipelines & event indexing",
-        "High-precision numeric & financial logic",
+        "Incident response & hotfixes",
         "Auth & access control (RBAC, MFA)",
       ],
     },
@@ -193,19 +190,15 @@ export const variants: CvContent[] = [
           },
           {
             name: "Production fixes",
-            body: "Built maintenance mode during an incident to contain it; closed a gap that let one client reach another's data; fixed a zero-yield display bug within two hours; same-night fix when a partner's upgrade broke reads.",
+            body: "Built maintenance mode during an incident to contain it; closed a gap that let one client reach another's data; fixed a zero-yield display bug within two hours; same-night fix when a lending protocol's upgrade broke reads.",
           },
           {
             name: "Automation",
-            body: "Worked on the risk-automation frontend in 2024: stop-loss, trailing stop-loss, partial take-profit; built one lending partner's automation end to end.",
+            body: "Worked on the risk-automation frontend: stop-loss, trailing stop-loss, partial take-profit; built one lending protocol's automation end to end.",
           },
           {
             name: "Platform",
-            body: "Worked on two partner integrations and a new network; rewrote the runtime config as a typed generator; split types out of ~1,500 files to break circular imports.",
-          },
-          {
-            name: "Reviews",
-            body: "Reviewed 515 colleagues' pull requests, about as many as I wrote.",
+            body: "Worked on two lending-protocol integrations and a new network; rewrote the runtime config as a typed generator; split types out of ~1,500 files to break circular imports.",
           },
           {
             name: "Core app",
@@ -220,7 +213,7 @@ export const variants: CvContent[] = [
         name: "Supersmooth",
         link: "supersmooth.fi",
         href: "https://supersmooth.fi/",
-        body: "Co-founded a self-custodial investing app. Set up a separate staging environment seeded from production data (event backfill ~60 h to ~20 min); split unit tests across five runners (~15 to ~4 min); measured the market-data pipeline before rebuilding it (6,204 to 1,206 node requests per run); built a read-only MCP server for AI agents.",
+        body: "Co-founded a self-custodial investing app. Set up a separate staging environment seeded from production data (event backfill ~60 h to ~20 min); split unit tests across five runners (~15 to ~4 min); measured the market-data pipeline before rebuilding it (6,204 to 1,206 API requests per run); built a read-only MCP server for AI agents.",
         tags: [
           "TypeScript",
           "PostgreSQL",
