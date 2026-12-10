@@ -17,6 +17,7 @@ import {
 } from "./course";
 import {
   CLIMB_REACH,
+  DANCE_BEAT_MS,
   SEATED_DUCK,
   balance,
   bars,
@@ -827,7 +828,10 @@ export function drawCourse(ctx: Ctx, view: CourseView) {
   });
 
   if (alive) {
-    const pose = view.offer ? hired(t / 1000) : base.pose;
+    // The offer is decided as he reaches the end, and the dance starts there.
+    const pose = view.offer
+      ? hired((t - COURSE_END) / DANCE_BEAT_MS)
+      : base.pose;
     drawMan(ctx, pose, base.x, view.offer ? GROUND : base.y);
   } else {
     // Knocked down where he stood. From up on the bars or the wall he also
@@ -907,7 +911,8 @@ export function drawSteps(
   reached: number,
   x: number,
   walking: boolean,
-  done: boolean,
+  /** Beats into the dance (poses.ts), or null before he has earned it. */
+  dance: number | null,
   seconds: number,
 ) {
   drawSky(ctx, 0, seconds, false);
@@ -918,6 +923,10 @@ export function drawSteps(
     bevel(ctx, left, GROUND, 52, 5, lit ? C.mid : C.shadow);
     if (lit) rect(ctx, C.tealDim, left + 1, GROUND, 50, 1);
   }
-  const pose = walking ? walk(seconds) : done ? hired(seconds) : idle(seconds);
+  const pose = walking
+    ? walk(seconds)
+    : dance === null
+      ? idle(seconds)
+      : hired(dance);
   drawMan(ctx, pose, x, GROUND);
 }

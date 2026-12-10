@@ -2,7 +2,6 @@
 // a pose; most take a time in seconds and loop, a few take a progress or an
 // angle so the game can drive them. scratch/pixel-demo.html shows them all.
 
-import { BEAT_MS } from "./course";
 import {
   HANG,
   STAND,
@@ -13,6 +12,7 @@ import {
   type Limb,
   type Pose,
 } from "./rig";
+import { CALM } from "./song";
 
 const s = Math.sin;
 const UP = Math.PI;
@@ -302,17 +302,209 @@ export const rejected = (t: number) =>
     y: -10 + (s(t * 2) > 0.8 ? 1 : 0),
   });
 
-/** Hired: the flair jump, then four beats of dancing, round and round. It
- *  keeps the music's tempo, so the points land on the beat. */
-export function hired(t: number): Pose {
-  const beat = ((t * 1000) / BEAT_MS) % 6;
-  if (beat < 2) return flair(beat / 2, 15, DISCO);
-  const step = Math.floor(beat - 2);
-  const into = beat - 2 - step;
-  const [from, to] = step % 2 ? [DISCO_BACK, DISCO] : [DISCO, DISCO_BACK];
+// ---- The dance --------------------------------------------------------------
+//
+// What he does once he is hired. It plays on all three end screens, and the
+// last one is where a visitor stays longest, so it is a whole routine and not
+// one move: a flip, disco points, a moonwalk, the running man, the robot,
+// kazachok kicks, a can-can and a headstand.
+
+/** One beat of the dance. It is an eighth note of the calm track (song.ts),
+ *  which plays under two of the three end screens. */
+export const DANCE_BEAT_MS = 2 * CALM.stepMs;
+
+const frac = (b: number) => b - Math.floor(b);
+const between = (a: Limb, b: Limb, k: number): Limb => [
+  a[0] + (b[0] - a[0]) * k,
+  a[1] + (b[1] - a[1]) * k,
+];
+/** How far the moonwalk carries him back. The kazachok brings him home. */
+const DRIFT = 14;
+
+/** The two disco points, swapped on every beat with a dip of the knees. */
+function disco(b: number): Pose {
+  const into = frac(b);
+  const [from, to] =
+    Math.floor(b) % 2 ? [DISCO_BACK, DISCO] : [DISCO, DISCO_BACK];
   const dance = mix(from, to, ease(into * 3));
-  // A dip of the knees on every beat.
   return { ...dance, y: dance.y + 2 * (1 - ease(into * 2.5)) };
+}
+
+/** Gliding backwards with a hand on his hat. One leg slides back flat while
+ *  the other comes forward on its toe, and the hips never bob. */
+function moonwalk(b: number): Pose {
+  const k = frac(b);
+  const lift = s(Math.PI * k);
+  const glide: Limb = [0.45 - 0.9 * k, 0];
+  const recover: Limb = [-0.45 + 0.9 * k + lift * 0.35, -lift * 1.3];
+  const [near, far] = Math.floor(b) % 2 ? [recover, glide] : [glide, recover];
+  return pose({
+    x: (-DRIFT * b) / 8,
+    y: -9,
+    lean: 0.12,
+    look: 1,
+    legNear: near,
+    legFar: far,
+    armNear: [1.8, 1.9],
+    armFar: [-0.5 + lift * 0.3, -0.3],
+  });
+}
+
+/** The running man: a knee snaps up and comes down under him while the other
+ *  foot slides away behind, with the arms pumping. */
+function runningMan(b: number): Pose {
+  const k = frac(b);
+  const knee = between(
+    between([-0.6, 0], [1.45, -1.6], ease(k * 4)),
+    [0, 0],
+    ease((k - 0.25) / 0.75),
+  );
+  const slide: Limb = [-0.6 * k, 0];
+  const [near, far] = Math.floor(b) % 2 ? [slide, knee] : [knee, slide];
+  const pump = Math.cos(Math.PI * b);
+  return pose({
+    x: -DRIFT,
+    y: -10 - 2 * s(Math.PI * k),
+    lean: 0.2,
+    legNear: near,
+    legFar: far,
+    armNear: [0.2 - pump * 0.9, 1.3],
+    armFar: [0.2 + pump * 0.9, 1.3],
+  });
+}
+
+const STIFF = { legNear: [0.3, 0] as Limb, legFar: [-0.3, 0] as Limb };
+/** The robot's stops: every joint straight or at a right angle. */
+const ROBOT = [
+  pose({ ...STIFF, armNear: [1.57, 0], armFar: [0, 0] }),
+  pose({ ...STIFF, armNear: [1.57, 1.57], armFar: [0, 1.57] }),
+  pose({
+    ...STIFF,
+    lean: 0.4,
+    look: 1,
+    armNear: [1.57, 1.57],
+    armFar: [0, 1.57],
+  }),
+  pose({
+    ...STIFF,
+    lean: 0.4,
+    look: 1,
+    armNear: [1.57, -1.57],
+    armFar: [1.57, 1.57],
+  }),
+  pose({ ...STIFF, armNear: [0, 1.57], armFar: [1.57, 0] }),
+  pose({ ...STIFF, lean: -0.15, armNear: [3.0, 0], armFar: [0, 1.57] }),
+  pose({ ...STIFF, armNear: [1.57, 1.57], armFar: [-1.57, 1.57] }),
+  pose({ ...STIFF, y: -9, lean: 0.1, armNear: [1.57, 0], armFar: [1.4, 0] }),
+];
+
+/** Snaps from one stop to the next twice a beat and holds still between. */
+function robot(b: number): Pose {
+  const at = Math.floor(b * 2);
+  const stop = (i: number) => ROBOT[((i % 8) + 8) % 8];
+  const moved = mix(stop(at - 1), stop(at), ease(frac(b * 2) * 2));
+  return { ...moved, x: -DRIFT };
+}
+
+/** Kazachok: down in a squat with the arms folded, a leg shot out in front
+ *  on every beat, hopping forward. */
+function kazachok(b: number): Pose {
+  const k = frac(b);
+  const kick = ease(Math.min(1, k * 3, (1 - k) * 3));
+  const folded: Limb = [1.0, -2.0];
+  const out = between(folded, [1.5, -0.05], kick);
+  const [near, far] = Math.floor(b) % 2 ? [folded, out] : [out, folded];
+  return pose({
+    x: -DRIFT + (DRIFT * b) / 8,
+    y: -6 - kick * 1.5,
+    lean: -0.12,
+    legNear: near,
+    legFar: far,
+    armNear: [1.1, -2.4],
+    armFar: [1.3, -2.6],
+  });
+}
+
+/** Can-can: hands on the hips, a straight leg kicked head high on every
+ *  beat, leaning back to make room for it. */
+function cancan(b: number): Pose {
+  const k = frac(b);
+  const kick = s(Math.PI * k) ** 0.8;
+  const up: Limb = [2.5 * kick, 0];
+  const down: Limb = [-0.05, 0];
+  const [near, far] = Math.floor(b) % 2 ? [down, up] : [up, down];
+  return pose({
+    y: -10 - kick * 1.5,
+    lean: -0.3 * kick,
+    legNear: near,
+    legFar: far,
+    armNear: [-0.9, 1.9],
+    armFar: [-0.7, 1.9],
+  });
+}
+
+/** Upside down on his head, hands on the floor either side of it. */
+const HEADSTAND = pose({
+  y: -15,
+  spin: Math.PI,
+  armNear: [UP + 1.2, -1.2],
+  armFar: [UP - 1.2, 1.2],
+  legNear: [0, 0],
+  legFar: [0, 0],
+});
+
+/** Over onto his head, legs scissoring in the air, and over again onto his
+ *  feet: a whole turn, a beat in, two beats up there and a beat out. */
+function headstand(b: number): Pose {
+  if (b >= 4) return STAND;
+  if (b < 1) {
+    const over = mix(STAND, HEADSTAND, ease(b));
+    return { ...over, y: over.y - 4 * b * (1 - b) * 5 };
+  }
+  if (b < 3) {
+    const a = s(2 * Math.PI * (b - 1));
+    return {
+      ...HEADSTAND,
+      legNear: [a * 0.9, -0.3],
+      legFar: [-a * 0.9, -0.3],
+    };
+  }
+  const k = b - 3;
+  const over = mix(HEADSTAND, { ...STAND, spin: 2 * Math.PI }, ease(k));
+  return { ...over, y: over.y - 4 * k * (1 - k) * 5 };
+}
+
+/** The routine in order. Each move gets `b`, beats since it began, and has
+ *  to give a pose for its last moment too: the next move blends in from it. */
+const ROUTINE: { beats: number; move: (b: number) => Pose }[] = [
+  { beats: 2, move: (b) => flair(b / 2, 15, DISCO) },
+  { beats: 6, move: disco },
+  { beats: 8, move: moonwalk },
+  { beats: 4, move: runningMan },
+  { beats: 4, move: robot },
+  { beats: 8, move: kazachok },
+  { beats: 4, move: cancan },
+  { beats: 4, move: headstand },
+];
+export const DANCE_BEATS = ROUTINE.reduce((sum, { beats }) => sum + beats, 0);
+/** How long, in beats, a move takes to take over from the one before. */
+const HANDOVER = 0.3;
+
+/** Hired: the routine, round and round. `beat` counts from the moment the
+ *  dance begins, in beats of DANCE_BEAT_MS. */
+export function hired(beat: number): Pose {
+  let b = Math.max(0, beat) % DANCE_BEATS;
+  for (let i = 0; i < ROUTINE.length; i++) {
+    const { beats, move } = ROUTINE[i];
+    if (b >= beats) {
+      b -= beats;
+      continue;
+    }
+    if (b >= HANDOVER) return move(b);
+    const last = ROUTINE[(i + ROUTINE.length - 1) % ROUTINE.length];
+    return mix(last.move(last.beats), move(b), ease(b / HANDOVER));
+  }
+  return STAND;
 }
 
 export const wave = (t: number) =>

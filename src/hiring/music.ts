@@ -67,6 +67,8 @@ type Mix = {
  *  chord under it. */
 let band: {
   track: Track;
+  /** When step 0 is heard, as a performance.now() time. */
+  startedAt: number;
   origin: number;
   stepLength: number;
   mix: Mix;
@@ -497,7 +499,7 @@ export function play(track: Track, startedAt = performance.now()) {
   const stepLength = (track === "course" ? STEP_MS : CALM.stepMs) / 1000;
   const origin = heardAt(startedAt);
   const mix = mixer(stepLength);
-  band = { track, origin, stepLength, mix };
+  band = { track, startedAt, origin, stepLength, mix };
   let next = 0;
   const schedule = () => {
     // Queue everything due in the next fifth of a second. The timer only has
@@ -525,6 +527,11 @@ export function stop() {
   mix.out.gain.setTargetAtTime(0, audio!.currentTime, 0.01);
   window.setTimeout(() => mix.nodes.forEach((n) => n.disconnect()), 300);
 }
+
+/** When the calm track's first step was heard, as a performance.now() time,
+ *  or null while it is not playing. The dance keeps time with it. */
+export const calmStartedAt = () =>
+  band?.track === "calm" ? band.startedAt : null;
 
 /** The chord sounding now, so a tap can land on it. */
 function chordNow(now: number) {

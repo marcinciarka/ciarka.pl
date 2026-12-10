@@ -25,6 +25,7 @@ import {
 import { dissolve } from "./dust";
 import { initFx } from "./fx";
 import * as music from "./music";
+import { DANCE_BEAT_MS } from "./poses";
 import { VIEW_H, drawCourse, drawSteps, setShownWidth, stepX } from "./scene";
 import { REASONS, nextReason } from "./reasons";
 import { decodeSlip, encodeSlip, slipLine, stageName, type Slip } from "./slip";
@@ -522,6 +523,18 @@ panel.addEventListener("click", (event) => {
 
 // ---- Frame ------------------------------------------------------------------
 
+/** Beats into the dance of a man who stopped walking at `arrived`. Where the
+ *  calm track is playing he waits for its next beat, so the moves land on
+ *  the music. */
+function danceBeat(now: number, arrived: number) {
+  const origin = music.calmStartedAt();
+  const start =
+    origin === null
+      ? arrived
+      : origin + Math.ceil((arrived - origin) / DANCE_BEAT_MS) * DANCE_BEAT_MS;
+  return (now - start) / DANCE_BEAT_MS;
+}
+
 function frameSteps(now: number, s: Steps) {
   const p = Math.min(1, (now - s.movedAt) / STEP_MS);
   const stops = s.stops();
@@ -534,7 +547,7 @@ function frameSteps(now: number, s: Steps) {
     s.firstStep + s.stop,
     from + (to - from) * p,
     p < 1,
-    last,
+    last ? danceBeat(now, s.movedAt + STEP_MS) : null,
     now / 1000,
   );
   // Each label stands over its step, wherever the window has put that.
