@@ -14,28 +14,54 @@ const LEAD_IN_BEATS = 4;
 const ROUND_BEATS = 8;
 const BREAK_BEATS = 2;
 
-// One character per half beat, "x" for a note. Later rounds are denser, and
-// system design is a deliberate breather before the last two.
+// One character per half beat, "x" for a note. `half` is the half-width of
+// the hit window in that round, in milliseconds.
+//
+// The run starts easy and ends hard. The first two rounds are slow, on the
+// beat and forgiving. Take-home is the first wall: a run of three and the
+// first taps off the beat. System design is a breather before the last two,
+// which start their groups off the beat. ASSUMPTION: a first-time player goes
+// out around take-home. Nobody has measured it; the game_rejected events say
+// where runs really end.
+//
+// System design has to stay on the beat, with its last tap on beat 6: the
+// swing in scene.ts passes the bottom on every beat and lets go half a beat
+// after that tap. course.test.ts checks it.
+//
+// ASSUMPTION: the windows are untested on a phone inside the LinkedIn in-app
+// browser, where touch latency eats part of them. Two notes half a beat apart
+// need windows under 107 ms each, or they overlap.
 export const STAGES = [
-  { id: "screening", label: "screening call", notes: "x...x...x...x.x." },
-  { id: "dsa", label: "DSA round", notes: "x...x.x.x...x.x." },
-  { id: "takehome", label: "take-home task", notes: "x.x.x.x.x.xxx.x." },
-  { id: "design", label: "system design", notes: "x...x...x...x..." },
+  {
+    id: "screening",
+    label: "screening call",
+    notes: "x...x...x...x...",
+    half: 140,
+  },
+  { id: "dsa", label: "DSA round", notes: "x...x...x.x.x...", half: 125 },
+  {
+    id: "takehome",
+    label: "take-home task",
+    notes: "x.x.x.x.xxx..x.x",
+    half: 105,
+  },
+  {
+    id: "design",
+    label: "system design",
+    notes: "x...x...x.x.x...",
+    half: 100,
+  },
   {
     id: "behavioral",
     label: "behavioral interview",
-    notes: "x.x...x.x.xx..x.",
+    notes: ".x.x.x..x.xx.xx.",
+    half: 90,
   },
-  { id: "culture", label: "culture fit", notes: "x.xxx.x.xxx.xxx." },
+  { id: "culture", label: "culture fit", notes: "x.xx.xxx..xx.xxx", half: 80 },
 ] as const;
 
 export type StageId = (typeof STAGES)[number]["id"];
 
-// Half-width of the hit window, first note to last. ASSUMPTION: untested on a
-// phone inside the LinkedIn in-app browser, where touch latency eats part of
-// the window. Widen these if nobody clears the first round.
-const HALF_WINDOW_FIRST_MS = 120;
-const HALF_WINDOW_LAST_MS = 80;
 /** A tap this close before a note's window counts as a miss. Anything
  *  earlier is ignored, so resting a thumb between notes costs nothing. */
 const EARLY_MS = 110;
@@ -62,7 +88,7 @@ export const NOTES: Note[] = [];
       // One hurdle halfway along the run to this stage.
       NOTES.push({
         at: clock - BEAT_MS,
-        half: 0,
+        half: stage.half,
         stage: index,
         hurdle: true,
         index: 0,
@@ -74,18 +100,13 @@ export const NOTES: Note[] = [];
       if (char !== "x") return;
       NOTES.push({
         at: clock + step * STEP_MS,
-        half: 0,
+        half: stage.half,
         stage: index,
         hurdle: false,
         index: count++,
       });
     });
     clock += ROUND_MS + BREAK_MS;
-  });
-  NOTES.forEach((note, i) => {
-    note.half =
-      HALF_WINDOW_FIRST_MS +
-      ((HALF_WINDOW_LAST_MS - HALF_WINDOW_FIRST_MS) * i) / (NOTES.length - 1);
   });
 }
 

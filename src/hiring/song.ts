@@ -69,7 +69,7 @@ export const ROUNDS = [
     arp: 0,
     pad: false,
     stab: false,
-    tune: [31, 27, 32, 27, 24],
+    tune: [31, 27, 32, 27],
   },
   {
     // DSA round: offbeat hats, the bass walks into the chord changes
@@ -81,7 +81,7 @@ export const ROUNDS = [
     arp: 0,
     pad: false,
     stab: false,
-    tune: [31, 34, 31, 29, 26, 29],
+    tune: [31, 34, 29, 26, 29],
   },
   {
     // take-home task: eighth hats with ghosts, an arpeggio, octave jumps
@@ -93,7 +93,7 @@ export const ROUNDS = [
     arp: 2,
     pad: false,
     stab: false,
-    tune: [36, 31, 27, 31, 32, 36, 34, 32, 27],
+    tune: [36, 31, 27, 31, 32, 34, 36, 32, 27],
   },
   {
     // system design, the breather: long high notes over a pad
@@ -105,7 +105,7 @@ export const ROUNDS = [
     arp: 2,
     pad: true,
     stab: false,
-    tune: [39, 34, 38, 41],
+    tune: [39, 34, 38, 34, 41],
   },
   {
     // behavioral interview: sixteenth hats, open hats, a faster arpeggio
@@ -117,7 +117,7 @@ export const ROUNDS = [
     arp: 1,
     pad: true,
     stab: false,
-    tune: [36, 39, 43, 39, 41, 39, 36],
+    tune: [36, 39, 43, 44, 39, 41, 39, 36],
   },
   {
     // culture fit: everything, plus saw stabs on the push before each beat
@@ -129,7 +129,7 @@ export const ROUNDS = [
     arp: 1,
     pad: true,
     stab: true,
-    tune: [39, 43, 41, 39, 46, 41, 43, 46, 41, 43, 38],
+    tune: [39, 43, 41, 39, 46, 43, 41, 46, 43, 41, 38],
   },
 ];
 

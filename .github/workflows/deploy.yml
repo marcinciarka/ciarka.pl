@@ -49,6 +49,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      # deploy-pages looks the artifact up right after the upload, and on some
+      # runs GitHub's list does not have it yet: "No artifacts named
+      # github-pages were found". Re-running such a run fails too, on two
+      # artifacts of the same name. The length of the wait is a guess. If it
+      # still fails, split build and deploy into two jobs.
+      - run: sleep 15
       - id: deployment
         uses: actions/deploy-pages@v4
       # Cloudflare caches the unhashed static files (og.png, CV PDFs, aurora

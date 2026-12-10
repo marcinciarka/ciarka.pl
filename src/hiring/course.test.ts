@@ -66,6 +66,18 @@ describe("course", () => {
     }
   });
 
+  it("keeps system design on the beat, for the swing in scene.ts", () => {
+    const taps = [...STAGES[3].notes].flatMap((c, i) => (c === "x" ? [i] : []));
+    expect(taps.every((step) => step % 2 === 0)).toBe(true);
+    expect(taps.at(-1)).toBe(12);
+  });
+
+  it("never makes the window wider as the run goes on", () => {
+    for (let i = 1; i < NOTES.length; i++) {
+      expect(NOTES[i].half).toBeLessThanOrEqual(NOTES[i - 1].half);
+    }
+  });
+
   it("blames a hurdle on the stage it leads to", () => {
     const hurdles = NOTES.filter((n) => n.hurdle);
     expect(hurdles).toHaveLength(STAGES.length - 1);
