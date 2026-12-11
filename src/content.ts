@@ -3,7 +3,7 @@
 
 // Single source of truth for baked stats: the same JSON the scheduled
 // workflow updates and the client fetches live at runtime.
-import baked from "../public/stats.json";
+import baked from "../public/stats.json" with { type: "json" };
 
 export type Identity = {
   greeting: string;

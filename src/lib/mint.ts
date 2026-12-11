@@ -17,11 +17,18 @@ import {
   pageTokenIds,
 } from "./mintConfig";
 // mint.ts is only ever reached via a dynamic `import("../lib/mint")`
-// (see MintPanel / AuroraGallery), so a static import of viem here is safe —
-// it never
-// touches the entry chunk, it just makes viem load as soon as mint.ts
-// does instead of only inside each function's own `await import("viem")`.
-import { BaseError } from "viem";
+// (see MintPanel / AuroraGallery / useMintedTotal), so viem is imported
+// statically here and still never touches the entry chunk.
+import {
+  BaseError,
+  createPublicClient,
+  createWalletClient,
+  custom,
+  fallback,
+  formatEther,
+  http,
+  parseEventLogs,
+} from "viem";
 import type { PublicClient } from "viem";
 
 // Public Base RPCs used as fallbacks behind the chain's default
@@ -44,7 +51,6 @@ let publicClientPromise: Promise<PublicClient> | null = null;
 
 function getPublicClient(): Promise<PublicClient> {
   publicClientPromise ??= (async () => {
-    const { createPublicClient, fallback, http } = await import("viem");
     return createPublicClient({
       chain: MINT_CHAIN,
       transport: fallback([
@@ -126,7 +132,6 @@ function getEthereum(): unknown {
 export async function getConnectedAccount(): Promise<`0x${string}` | null> {
   const ethereum = getEthereum();
   if (!ethereum) return null;
-  const { createWalletClient, custom } = await import("viem");
   const walletClient = createWalletClient({
     chain: MINT_CHAIN,
     transport: custom(ethereum as Parameters<typeof custom>[0]),
@@ -143,7 +148,6 @@ export async function connectWallet(): Promise<`0x${string}`> {
   const ethereum = getEthereum();
   if (!ethereum) throw new NoWalletError();
 
-  const { createWalletClient, custom } = await import("viem");
   const walletClient = createWalletClient({
     chain: MINT_CHAIN,
     transport: custom(ethereum as Parameters<typeof custom>[0]),
@@ -326,7 +330,6 @@ export async function estimateMint(
 }> {
   validateSnapshot(snapshot);
 
-  const { formatEther } = await import("viem");
   const publicClient = await getPublicClient();
   const { hex } = dataUrlToBytes(snapshot.dataUrl);
 
@@ -397,8 +400,6 @@ export async function mintSky(
 
   const ethereum = getEthereum();
   if (!ethereum) throw new NoWalletError();
-
-  const { createWalletClient, custom, parseEventLogs } = await import("viem");
 
   const publicClient = await getPublicClient();
 
