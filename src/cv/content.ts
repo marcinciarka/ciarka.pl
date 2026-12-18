@@ -63,7 +63,7 @@ const softax: Job = {
   dates: "2016 — 2022",
   title: "Full-Stack Engineer",
   org: "Softax",
-  body: "Regulated enterprise work: vehicle-leasing applications for a major automotive group, retail banking front-ends for two banks, and their back-office tools.",
+  body: "Regulated, integration-heavy enterprise work. Built vehicle-leasing applications for a major automotive group, covering the multi-step flow from enquiry to signed agreement. Built retail banking front-ends for two banks and the back-office tools their staff used. Owned features through years of maintenance.",
 };
 
 const jaksietumieszka: Project = {
@@ -89,7 +89,7 @@ export const variants: CvContent[] = [
     file: "marcin_ciarka_cv.pdf",
     role: ["Senior Full-Stack Engineer", "DeFi & Web3"],
     summary:
-      "Full-stack engineer, 10 years building for the web, the last four shipping production DeFi. I take repositories from empty to production and operate them after launch: auth, admin tooling, data pipelines, CI, and the incidents.",
+      "Full-stack engineer, 10 years building for the web, the last four shipping production DeFi, including Lazy Summer Earn, which peaked near $200M TVL. I take repositories from empty to production and operate them after launch: auth, admin tooling, data pipelines, CI, and the incidents.",
     skills: {
       title: "EVM",
       items: [
@@ -104,11 +104,11 @@ export const variants: CvContent[] = [
       {
         dates: "2022 — Aug 2026",
         title: "Senior Full-Stack Engineer",
-        org: "Summer.fi (formerly Oasis.app)",
+        org: "Summer.fi (ex-Oasis.app)",
         items: [
           {
             name: "Lazy Summer Earn",
-            body: "Built the app from its first commit in 2024 and worked on it until the 2026 wind-down; TVL peaked near $200M. Built the static exit app now serving summer.fi.",
+            body: "Built the app from its first commit in 2024 and worked on it until the 2026 wind-down. Built the static exit app now serving summer.fi.",
           },
           {
             name: "Institutional dashboard",
@@ -116,19 +116,23 @@ export const variants: CvContent[] = [
           },
           {
             name: "Production fixes",
-            body: "Built maintenance mode during an incident to contain it; closed a gap that let one institution reach another's data; fixed vaults showing 0% APY within two hours; same-night fix when Aave 3.2 broke reads.",
+            body: "Built maintenance mode during an incident to contain it. Closed a gap that let one institution reach another's data. Fixed vaults showing 0% APY within two hours. Same-night fix when Aave 3.2 broke reads.",
+          },
+          {
+            name: "Code review",
+            body: "Reviewed 515 pull requests, about as many as I wrote.",
           },
           {
             name: "Automation",
-            body: "Worked on the automation frontend: Stop-Loss, trailing Stop-Loss, partial take-profit; built the Morpho Blue automation end to end.",
+            body: "Worked on the automation frontend: Stop-Loss, trailing Stop-Loss, partial take-profit. Built the Morpho Blue automation end to end.",
           },
           {
             name: "Platform",
-            body: "Worked on the Spark, Sky and Aave V3 on Base integrations; rewrote the runtime config as a typed generator; split types out of ~1,500 files to break circular imports.",
+            body: "Worked on the Spark, Sky and Aave V3 on Base integrations. Rewrote the runtime config as a typed generator. Split types out of ~1,500 files to break circular imports.",
           },
           {
             name: "Oasis.app",
-            body: "Aave Earn and Multiply frontend, including a one-step open you can simulate without a wallet; Product Hub data backend; Next.js 13 upgrade; per-network config and switcher for the Layer 2 launch.",
+            body: "Aave Earn and Multiply frontend, with a one-step open you can simulate without a wallet. Next.js 13 upgrade. Network switcher for the Layer 2 launch.",
           },
         ],
       },
@@ -139,7 +143,7 @@ export const variants: CvContent[] = [
         name: "Supersmooth",
         link: "supersmooth.fi",
         href: "https://supersmooth.fi/",
-        body: "Co-founded a self-custodial DeFi app where each user gets their own Safe smart account. Set up a separate staging environment seeded from production data (indexer backfill ~60 h to ~20 min); split unit tests across five runners (~15 to ~4 min); measured the market-data pipeline before rebuilding it (6,204 to 1,206 RPC requests per run); built a read-only MCP server for AI agents.",
+        body: "Co-founded a self-custodial DeFi app where each user gets their own Safe smart account. It is live, and I maintain it in my spare time. Set up staging seeded from production data: indexer backfill ~60 h to ~20 min. Split unit tests across five runners: ~15 to ~4 min. Measured the market-data pipeline before rebuilding it: 6,204 to 1,206 RPC requests per run. Built a read-only MCP server for AI agents.",
         tags: [
           "TypeScript",
           "PostgreSQL",
@@ -148,7 +152,6 @@ export const variants: CvContent[] = [
           "GitHub Actions",
         ],
       },
-      jaksietumieszka,
       {
         name: "ChainVibe",
         link: "chainvi.be",
@@ -163,7 +166,7 @@ export const variants: CvContent[] = [
     file: "marcin_ciarka_cv_nondefi.pdf",
     role: ["Senior Full-Stack Engineer", "Frontend Architecture & Platform"],
     summary:
-      "Full-stack engineer, 10 years building for the web, the last four in fintech. I take repositories from empty to production and operate them after launch: auth, admin tooling, data pipelines, CI, and the incidents.",
+      "Full-stack engineer, 10 years building for the web, the last four in fintech, including a savings app I built that peaked near $200M in assets. I take repositories from empty to production and operate them after launch: auth, admin tooling, data pipelines, CI, and the incidents.",
     skills: {
       title: "Practice",
       items: [
@@ -178,11 +181,11 @@ export const variants: CvContent[] = [
       {
         dates: "2022 — Aug 2026",
         title: "Senior Full-Stack Engineer",
-        org: "Summer.fi (formerly Oasis.app)",
+        org: "Summer.fi (ex-Oasis.app)",
         items: [
           {
             name: "Savings product",
-            body: "Built the app from its first commit in 2024 and worked on it until the 2026 wind-down; assets peaked near $200M. Built the static exit app now serving the main domain.",
+            body: "Built the app from its first commit in 2024 and worked on it until the 2026 wind-down. Built the static exit app now serving the main domain.",
           },
           {
             name: "Institutional dashboard",
@@ -190,19 +193,23 @@ export const variants: CvContent[] = [
           },
           {
             name: "Production fixes",
-            body: "Built maintenance mode during an incident to contain it; closed a gap that let one client reach another's data; fixed a zero-yield display bug within two hours; same-night fix when a lending protocol's upgrade broke reads.",
+            body: "Built maintenance mode during an incident to contain it. Closed a gap that let one client reach another's data. Fixed a zero-yield display bug within two hours. Same-night fix when a lending protocol's upgrade broke reads.",
+          },
+          {
+            name: "Code review",
+            body: "Reviewed 515 pull requests, about as many as I wrote.",
           },
           {
             name: "Automation",
-            body: "Worked on the risk-automation frontend: stop-loss, trailing stop-loss, partial take-profit; built one lending protocol's automation end to end.",
+            body: "Worked on the risk-automation frontend: stop-loss, trailing stop-loss, partial take-profit. Built one lending protocol's automation end to end.",
           },
           {
             name: "Platform",
-            body: "Worked on two lending-protocol integrations and a new network; rewrote the runtime config as a typed generator; split types out of ~1,500 files to break circular imports.",
+            body: "Worked on two lending-protocol integrations and a new network. Rewrote the runtime config as a typed generator. Split types out of ~1,500 files to break circular imports.",
           },
           {
             name: "Core app",
-            body: "Frontend for two new product lines, including a one-step open you can simulate before connecting; a cached product-data backend; Next.js 13 upgrade; network switcher for a multi-network launch.",
+            body: "Frontend for two new product lines, with a one-step open you can simulate before connecting. Next.js 13 upgrade. Network switcher for a multi-network launch.",
           },
         ],
       },
@@ -213,7 +220,7 @@ export const variants: CvContent[] = [
         name: "Supersmooth",
         link: "supersmooth.fi",
         href: "https://supersmooth.fi/",
-        body: "Co-founded a self-custodial investing app. Set up a separate staging environment seeded from production data (event backfill ~60 h to ~20 min); split unit tests across five runners (~15 to ~4 min); measured the market-data pipeline before rebuilding it (6,204 to 1,206 API requests per run); built a read-only MCP server for AI agents.",
+        body: "Co-founded a self-custodial investing app. It is live, and I maintain it in my spare time. Set up staging seeded from production data: event backfill ~60 h to ~20 min. Split unit tests across five runners: ~15 to ~4 min. Measured the market-data pipeline before rebuilding it: 6,204 to 1,206 API requests per run. Built a read-only MCP server for AI agents.",
         tags: [
           "TypeScript",
           "PostgreSQL",
@@ -223,13 +230,6 @@ export const variants: CvContent[] = [
         ],
       },
       jaksietumieszka,
-      {
-        name: "ChainVibe",
-        link: "chainvi.be",
-        href: "https://chainvi.be/",
-        body: "Multi-tenant live event streaming: one server-side WebSocket fanned out to every client, with failover, dedupe and Postgres-persisted metrics. Published as an npm component library.",
-        tags: ["Bun", "WebSockets", "PostgreSQL", "React"],
-      },
     ],
   },
 ];

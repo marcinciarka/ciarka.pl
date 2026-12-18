@@ -33,6 +33,11 @@ const BANNED = [
   /Stop-Loss automation\.?$|first Spark/i,
 ];
 
+const PROJECTS: Record<string, string[]> = {
+  "marcin_ciarka_cv.pdf": ["Supersmooth", "ChainVibe"],
+  "marcin_ciarka_cv_nondefi.pdf": ["Supersmooth", "Jak się tu mieszka?"],
+};
+
 describe.each(variants.map((v) => [v.file, v] as const))("%s", (_, cv) => {
   const html = decode(renderCv(cv, "file:///cv/"));
   // `file` names the output PDF; it's not page copy.
@@ -54,12 +59,9 @@ describe.each(variants.map((v) => [v.file, v] as const))("%s", (_, cv) => {
     for (const pattern of BANNED) expect(corpus).not.toMatch(pattern);
   });
 
-  it("lists Supersmooth, jaksietumieszka, ChainVibe as projects", () => {
-    expect(cv.projects.map((p) => p.name)).toEqual([
-      "Supersmooth",
-      "Jak się tu mieszka?",
-      "ChainVibe",
-    ]);
+  // One side project per variant, so each fits one page at 9pt body text.
+  it("lists the projects chosen for this variant", () => {
+    expect(cv.projects.map((p) => p.name)).toEqual(PROJECTS[cv.file]);
   });
 });
 
