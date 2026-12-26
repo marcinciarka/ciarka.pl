@@ -76,21 +76,19 @@ says little about it and it is not tested.
 - Only movement feeds the fire. Under a resting pointer it burns out and nothing
   runs, apart from one small sparkle every few seconds while the stamp is on
   screen. Fire that kept burning under a still pointer was rejected.
-- On ciarka.pl it is a dim slate. Amber stays reserved for links and buttons
-  there.
+- On ciarka.pl it is the standard full cut in the "night" colour. Amber stays
+  reserved for links and buttons there. Tried and rejected: the name alone in a dim
+  slate on a dark strip below the page, at 576px and in smaller versions with
+  finer dots.
 - Projects keep their own copy instead of loading it from ciarka.pl, so a
   problem here cannot break them. The revision in the first line of each file
   shows whether a copy is current.
 
 ## Where it is used
 
-- ciarka.pl, at the very end of the home page (`Footer` in
-  `src/components/Contact.tsx`): the wordmark cut in a dim slate on a darker
-  strip. It stays fixed to the bottom of the screen and the page scrolls away to
-  uncover it. The background dots fill the strip, smaller
-  towards the sides, and the name rises half a
-  second after it is uncovered. It links to the top of the page. `npm run stamp` also writes the
-  site's own copy of the component, `src/components/CiarkaStamp.tsx`.
+- ciarka.pl, in the footer of the home page (`Footer` in
+  `src/components/Contact.tsx`): the full cut, 208px wide. `npm run stamp` also
+  writes the site's own copy of the component, `src/components/CiarkaStamp.tsx`.
 - ChainVibe, in the site footer. It still has the first version.
 
 ## Earlier designs

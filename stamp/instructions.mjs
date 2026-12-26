@@ -43,11 +43,10 @@ Keep the files in the project. Do not load them from ciarka.pl at runtime.
 | Cut | Shows | Use from | For |
 | --- | --- | --- | --- |
 | full | name, skin and tagline | ${CUTS.full.minWidth}px wide | the default: site footers, credits, READMEs |
-| wordmark | name and skin | ${CUTS.wordmark.minWidth}px wide | ciarka.pl only, never on a project |
 | compact | the name only | ${CUTS.compact.minWidth}px wide | tight footers, toolbars, phone screens |
 | mark | the letter c | ${CUTS.mark.minWidth}px wide | icons and avatars, next to other text that says ciarka.pl |
 
-Full, wordmark and compact are tested to be readable at those widths in every colour
+Full and compact are tested to be readable at those widths in every colour
 below. Never go smaller, switch to the next cut instead. The mark is a single
 letter, so its width is a judgement and not a test result. 208px is a good
 width for the full cut.
@@ -154,7 +153,6 @@ export function textFiles() {
   };
   for (const cut of Object.keys(CUTS)) {
     files[`stamp/${cut}.html`] = html(cut);
-    if (cut === "wordmark") continue;
     files[`stamp/${cut}-auto.svg`] = svg({ cut });
     files[`stamp/${cut}-auto-animated.svg`] = svg({ cut, animated: true });
     for (const colour of Object.keys(COLOURS)) {

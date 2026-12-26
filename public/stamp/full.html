@@ -1,4 +1,4 @@
-<!-- ciarka.pl stamp, revision 827f69a0. Generated: to update, replace all of it from https://ciarka.pl/stamp.txt -->
+<!-- ciarka.pl stamp, revision ffd93b0c. Generated: to update, replace all of it from https://ciarka.pl/stamp.txt -->
 <a class="ciarka-stamp" href="https://ciarka.pl" aria-label="A ciarka.pl project" style="width:208px">
 <svg viewBox="0 0 275.6 108.6" aria-hidden="true">
 <g fill="none" stroke="currentColor" stroke-linecap="round">
@@ -27,11 +27,6 @@
 function wire(el) {
   const svg = el.querySelector("svg");
   const lines = svg.querySelector("g");
-
-  // A page that uncovers the stamp from behind other content marks the box that
-  // opens up. The dots react everywhere in it, and its value is how many ms the
-  // name waits before it rises.
-  const area = el.closest("[data-ciarka-reveal]") ?? el;
 
   // Letter dots are full size already and only burn while the name has not risen
   // yet. Background dots exist wherever the skin does.
@@ -193,7 +188,7 @@ function wire(el) {
   const rest = () => {
     sparkle = setTimeout(() => {
       rest();
-      const box = area.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
       const [x0, x1] = [Math.max(0, box.left), Math.min(innerWidth, box.right)];
       const [y0, y1] = [Math.max(0, box.top), Math.min(innerHeight, box.bottom)];
       if (frame || still.matches || document.hidden || x1 <= x0 || y1 <= y0) return;
@@ -207,9 +202,9 @@ function wire(el) {
     }, 5000 * (0.5 + Math.random()));
   };
   if (skin) rest();
-  area.addEventListener("pointermove", move, { passive: true });
-  area.addEventListener("pointerleave", leave);
-  area.addEventListener("pointercancel", leave);
+  el.addEventListener("pointermove", move, { passive: true });
+  el.addEventListener("pointerleave", leave);
+  el.addEventListener("pointercancel", leave);
 
   // Below the fold it waits as bare skin, and the name rises when scrolled to.
   let timer;
@@ -219,26 +214,25 @@ function wire(el) {
         el.dataset.ciarka = "flat";
         return;
       }
-      if (el.dataset.ciarka === "flat")
-        timer = setTimeout(() => {
-          el.dataset.ciarka = "rise";
-          wake();
-          timer = setTimeout(() => delete el.dataset.ciarka, 1700);
-        }, Number(area.dataset.ciarkaReveal ?? 0));
+      if (el.dataset.ciarka === "flat") {
+        el.dataset.ciarka = "rise";
+        wake();
+        timer = setTimeout(() => delete el.dataset.ciarka, 1700);
+      }
       seen.disconnect();
     },
     { threshold: 0.6 },
   );
-  seen.observe(area);
+  seen.observe(el);
 
   return () => {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     clearTimeout(sparkle);
     seen.disconnect();
-    area.removeEventListener("pointermove", move);
-    area.removeEventListener("pointerleave", leave);
-    area.removeEventListener("pointercancel", leave);
+    el.removeEventListener("pointermove", move);
+    el.removeEventListener("pointerleave", leave);
+    el.removeEventListener("pointercancel", leave);
     grown.forEach((r) => r.path.remove());
     delete el.dataset.ciarka;
   };

@@ -16,8 +16,6 @@ import { promisify } from "node:util";
 import { COLOURS, CUTS, PITCH, contrast, svg } from "./stamp.mjs";
 
 const run = promisify(execFile);
-// The wordmark is not listed: it is the full cut without the tagline, so its
-// name is the same drawing and is already read there.
 const WIDTHS = {
   full: [100, 120, 140, 160, 208, 320],
   compact: [40, 56, 72, 96, 140, 208],

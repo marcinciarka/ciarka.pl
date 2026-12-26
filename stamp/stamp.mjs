@@ -49,35 +49,10 @@ const COLUMNS = Array.from({ length: COLS }, (_, c) => [
     .map(([x, y]) => `M${at(x)} ${at(y)}h0`)
     .join(""),
 ]).filter(([, d]) => d);
-// Rows of background dots, from one column to another.
-const rowsOf = (first, last, from, to) =>
-  Array.from(
-    { length: last - first + 1 },
-    (_, j) => `M${at(from)} ${at(first + j)}H${n(at(to) + 0.1)}`,
-  ).join("");
-const SKIN_PATH = rowsOf(0, ROWS - 1, 0, COLS - 1);
-
-// The wordmark's skin goes on far outside its box. That is cut off as usual
-// unless the page lets the SVG overflow, to fill a whole strip with dots. The
-// dots get smaller towards the sides, down to FAR at FADE columns from the
-// middle, and stay that size from there on. [size, path], one per size.
-const FADE = 56;
-const FAR = 0.4;
-const FIELD = (() => {
-  const [top, bottom] = [-3, ROWS + 2];
-  const middle = (COLS - 1) / 2;
-  const sizes = {};
-  for (let c = middle - FADE; c <= middle + FADE; c++) {
-    const away = Math.abs(c - middle) / FADE;
-    const size = n(+(FAR + (SKIN - FAR) * (1 - away ** 1.4)).toFixed(1));
-    sizes[size] =
-      (sizes[size] ?? "") + `M${at(c)} ${at(top)}V${n(at(bottom) + 0.1)}`;
-  }
-  sizes[FAR] +=
-    rowsOf(top, bottom, middle - 160, middle - FADE - 1) +
-    rowsOf(top, bottom, middle + FADE + 1, middle + 160);
-  return Object.entries(sizes).map(([size, d]) => [+size, d]);
-})();
+const SKIN_PATH = Array.from(
+  { length: ROWS },
+  (_, j) => `M${at(0)} ${at(j)}H${n(at(COLS - 1) + 0.1)}`,
+).join("");
 
 const WIDTH = n(EDGE * 2 + (COLS - 1) * PITCH);
 const BASELINE = n(at(ROWS - 1) + 24);
@@ -89,8 +64,6 @@ const textAt = `translate(2.6 ${BASELINE}) scale(.1)`;
 // (see readability.mjs).
 export const CUTS = {
   full: { box: [0, 0, WIDTH, HEIGHT], minWidth: 160 },
-  // The full cut without the tagline, for ciarka.pl itself. Code only, no images.
-  wordmark: { box: [0, 0, WIDTH, n(at(ROWS - 1) + EDGE)], minWidth: 160 },
   compact: { box: [8.2, 8.2, 259.2, 66.8], minWidth: 72 },
   mark: { box: [4.5, 23, 37.2, 37.2], minWidth: 16 },
 };
@@ -198,11 +171,6 @@ const WIRE = (ts) => {
   return `function wire(el${t(": HTMLElement")}) {
   const svg = el.querySelector("svg")${t("!")};
   const lines = svg.querySelector("g")${t("!")};
-
-  // A page that uncovers the stamp from behind other content marks the box that
-  // opens up. The dots react everywhere in it, and its value is how many ms the
-  // name waits before it rises.
-  const area = el.closest${t("<HTMLElement>")}("[data-ciarka-reveal]") ?? el;
 
   // Letter dots are full size already and only burn while the name has not risen
   // yet. Background dots exist wherever the skin does.
@@ -364,7 +332,7 @@ const WIRE = (ts) => {
   const rest = () => {
     sparkle = setTimeout(() => {
       rest();
-      const box = area.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
       const [x0, x1] = [Math.max(0, box.left), Math.min(innerWidth, box.right)];
       const [y0, y1] = [Math.max(0, box.top), Math.min(innerHeight, box.bottom)];
       if (frame || still.matches || document.hidden || x1 <= x0 || y1 <= y0) return;
@@ -378,9 +346,9 @@ const WIRE = (ts) => {
     }, ${SPARKLE} * (0.5 + Math.random()));
   };
   if (skin) rest();
-  area.addEventListener("pointermove", move, { passive: true });
-  area.addEventListener("pointerleave", leave);
-  area.addEventListener("pointercancel", leave);
+  el.addEventListener("pointermove", move, { passive: true });
+  el.addEventListener("pointerleave", leave);
+  el.addEventListener("pointercancel", leave);
 
   // Below the fold it waits as bare skin, and the name rises when scrolled to.
   let timer${t(": ReturnType<typeof setTimeout> | undefined")};
@@ -390,26 +358,25 @@ const WIRE = (ts) => {
         el.dataset.ciarka = "flat";
         return;
       }
-      if (el.dataset.ciarka === "flat")
-        timer = setTimeout(() => {
-          el.dataset.ciarka = "rise";
-          wake();
-          timer = setTimeout(() => delete el.dataset.ciarka, ${RISE});
-        }, Number(area.dataset.ciarkaReveal ?? 0));
+      if (el.dataset.ciarka === "flat") {
+        el.dataset.ciarka = "rise";
+        wake();
+        timer = setTimeout(() => delete el.dataset.ciarka, ${RISE});
+      }
       seen.disconnect();
     },
     { threshold: 0.6 },
   );
-  seen.observe(area);
+  seen.observe(el);
 
   return () => {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     clearTimeout(sparkle);
     seen.disconnect();
-    area.removeEventListener("pointermove", move);
-    area.removeEventListener("pointerleave", leave);
-    area.removeEventListener("pointercancel", leave);
+    el.removeEventListener("pointermove", move);
+    el.removeEventListener("pointerleave", leave);
+    el.removeEventListener("pointercancel", leave);
     grown.forEach((r) => r.path.remove());
     delete el.dataset.ciarka;
   };
@@ -423,11 +390,10 @@ function drawing(cut, text = "var(--ciarka-text, currentColor)") {
     .map(([c, d]) => `<path class="ciarka-bump" style="--c:${c}" d="${d}"/>`)
     .join("");
   const full = cut === "full";
-  const onSkin = full || cut === "wordmark";
   return [
     `<g fill="none" stroke="currentColor" stroke-linecap="round">`,
-    onSkin &&
-      `<g class="ciarka-skin" stroke-dasharray="0 ${PITCH}" opacity="${DIM}">${(full ? [[SKIN, SKIN_PATH]] : FIELD).map(([size, d]) => `<path stroke-width="${size}" d="${d}"/>`).join("")}</g>`,
+    full &&
+      `<g class="ciarka-skin" stroke-dasharray="0 ${PITCH}" opacity="${DIM}"><path stroke-width="${SKIN}" d="${SKIN_PATH}"/></g>`,
     `<g stroke-width="${BUMP}">${bumps}</g>`,
     `</g>`,
     full && `<path fill="${text}" transform="${textAt}" d="${tagline.d}"/>`,
@@ -498,11 +464,9 @@ import { useEffect, useRef, type ComponentProps } from "react";
 // [column, path]. A dot is a zero-length line with a round cap, so it grows
 // when stroke-width does.
 const COLUMNS: [number, string][] = ${JSON.stringify(COLUMNS)};
-// Background dots, [size, path].
-const SKIN: { [cut: string]: [number, string][] | undefined } = {
-  full: ${JSON.stringify([[SKIN, SKIN_PATH]])},
-  wordmark: ${JSON.stringify(FIELD)},
-};
+// Background dots.
+const SKIN =
+  "${SKIN_PATH}";
 const TAGLINE =
   "${tagline.d}";
 const VIEW = {
@@ -534,11 +498,9 @@ export function CiarkaStamp({ cut = "full", className = "", ...rest }: Props) {
       <style>{CSS}</style>
       <svg viewBox={VIEW[cut]} aria-hidden="true">
         <g fill="none" stroke="currentColor" strokeLinecap="round">
-          {SKIN[cut] && (
+          {cut === "full" && (
             <g className="ciarka-skin" strokeDasharray="0 ${PITCH}" opacity={${DIM}}>
-              {SKIN[cut].map(([size, d]) => (
-                <path key={size} strokeWidth={size} d={d} />
-              ))}
+              <path strokeWidth={${SKIN}} d={SKIN} />
             </g>
           )}
           <g strokeWidth={${BUMP}}>

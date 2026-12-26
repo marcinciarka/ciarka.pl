@@ -1,20 +1,17 @@
-// ciarka.pl stamp, revision 2ada3310. Generated: to update, replace all of it from https://ciarka.pl/stamp.txt
+// ciarka.pl stamp, revision 5fcef581. Generated: to update, replace all of it from https://ciarka.pl/stamp.txt
 "use client";
 import { useEffect, useRef, type ComponentProps, type CSSProperties } from "react";
 
 // [column, path]. A dot is a zero-length line with a round cap, so it grows
 // when stroke-width does.
 const COLUMNS: [number, string][] = [[1,"M12 34.2h0M12 41.6h0M12 49h0"],[2,"M19.4 26.8h0M19.4 56.4h0"],[3,"M26.8 26.8h0M26.8 56.4h0"],[4,"M34.2 26.8h0M34.2 56.4h0"],[6,"M49 12h0M49 26.8h0M49 34.2h0M49 41.6h0M49 49h0M49 56.4h0"],[8,"M63.8 49h0"],[9,"M71.2 26.8h0M71.2 41.6h0M71.2 56.4h0"],[10,"M78.6 26.8h0M78.6 41.6h0M78.6 56.4h0"],[11,"M86 34.2h0M86 41.6h0M86 49h0M86 56.4h0"],[13,"M100.8 26.8h0M100.8 34.2h0M100.8 41.6h0M100.8 49h0M100.8 56.4h0"],[14,"M108.2 34.2h0"],[15,"M115.6 26.8h0"],[16,"M123 26.8h0"],[18,"M137.8 12h0M137.8 19.4h0M137.8 26.8h0M137.8 34.2h0M137.8 41.6h0M137.8 49h0M137.8 56.4h0"],[19,"M145.2 41.6h0"],[20,"M152.6 34.2h0M152.6 49h0"],[21,"M160 26.8h0M160 56.4h0"],[23,"M174.8 49h0"],[24,"M182.2 26.8h0M182.2 41.6h0M182.2 56.4h0"],[25,"M189.6 26.8h0M189.6 41.6h0M189.6 56.4h0"],[26,"M197 34.2h0M197 41.6h0M197 49h0M197 56.4h0"],[28,"M211.8 56.4h0"],[30,"M226.6 26.8h0M226.6 34.2h0M226.6 41.6h0M226.6 49h0M226.6 56.4h0M226.6 63.8h0M226.6 71.2h0"],[31,"M234 26.8h0M234 56.4h0"],[32,"M241.4 26.8h0M241.4 56.4h0"],[33,"M248.8 34.2h0M248.8 41.6h0M248.8 49h0"],[35,"M263.6 12h0M263.6 19.4h0M263.6 26.8h0M263.6 34.2h0M263.6 41.6h0M263.6 49h0M263.6 56.4h0"]];
-// Background dots, [size, path].
-const SKIN: { [cut: string]: [number, string][] | undefined } = {
-  full: [[1.7,"M4.6 4.6H271.1M4.6 12H271.1M4.6 19.4H271.1M4.6 26.8H271.1M4.6 34.2H271.1M4.6 41.6H271.1M4.6 49H271.1M4.6 56.4H271.1M4.6 63.8H271.1M4.6 71.2H271.1M4.6 78.6H271.1"]],
-  wordmark: [[1,"M-136 -17.6V100.9M-128.6 -17.6V100.9M-121.2 -17.6V100.9M396.8 -17.6V100.9M404.2 -17.6V100.9M411.6 -17.6V100.9"],[0.4,"M-276.6 -17.6V100.9M-269.2 -17.6V100.9M544.8 -17.6V100.9M552.2 -17.6V100.9M-1046.2 -17.6H-283.9M-1046.2 -10.2H-283.9M-1046.2 -2.8H-283.9M-1046.2 4.6H-283.9M-1046.2 12H-283.9M-1046.2 19.4H-283.9M-1046.2 26.8H-283.9M-1046.2 34.2H-283.9M-1046.2 41.6H-283.9M-1046.2 49H-283.9M-1046.2 56.4H-283.9M-1046.2 63.8H-283.9M-1046.2 71.2H-283.9M-1046.2 78.6H-283.9M-1046.2 86H-283.9M-1046.2 93.4H-283.9M-1046.2 100.8H-283.9M559.6 -17.6H1321.9M559.6 -10.2H1321.9M559.6 -2.8H1321.9M559.6 4.6H1321.9M559.6 12H1321.9M559.6 19.4H1321.9M559.6 26.8H1321.9M559.6 34.2H1321.9M559.6 41.6H1321.9M559.6 49H1321.9M559.6 56.4H1321.9M559.6 63.8H1321.9M559.6 71.2H1321.9M559.6 78.6H1321.9M559.6 86H1321.9M559.6 93.4H1321.9M559.6 100.8H1321.9"],[0.5,"M-261.8 -17.6V100.9M-254.4 -17.6V100.9M-247 -17.6V100.9M522.6 -17.6V100.9M530 -17.6V100.9M537.4 -17.6V100.9"],[0.6,"M-239.6 -17.6V100.9M-232.2 -17.6V100.9M-224.8 -17.6V100.9M500.4 -17.6V100.9M507.8 -17.6V100.9M515.2 -17.6V100.9"],[0.7,"M-217.4 -17.6V100.9M-210 -17.6V100.9M-202.6 -17.6V100.9M-195.2 -17.6V100.9M470.8 -17.6V100.9M478.2 -17.6V100.9M485.6 -17.6V100.9M493 -17.6V100.9"],[0.8,"M-187.8 -17.6V100.9M-180.4 -17.6V100.9M-173 -17.6V100.9M448.6 -17.6V100.9M456 -17.6V100.9M463.4 -17.6V100.9"],[0.9,"M-165.6 -17.6V100.9M-158.2 -17.6V100.9M-150.8 -17.6V100.9M-143.4 -17.6V100.9M419 -17.6V100.9M426.4 -17.6V100.9M433.8 -17.6V100.9M441.2 -17.6V100.9"],[1.1,"M-113.8 -17.6V100.9M-106.4 -17.6V100.9M-99 -17.6V100.9M-91.6 -17.6V100.9M367.2 -17.6V100.9M374.6 -17.6V100.9M382 -17.6V100.9M389.4 -17.6V100.9"],[1.2,"M-84.2 -17.6V100.9M-76.8 -17.6V100.9M-69.4 -17.6V100.9M-62 -17.6V100.9M337.6 -17.6V100.9M345 -17.6V100.9M352.4 -17.6V100.9M359.8 -17.6V100.9"],[1.3,"M-54.6 -17.6V100.9M-47.2 -17.6V100.9M-39.8 -17.6V100.9M-32.4 -17.6V100.9M-25 -17.6V100.9M300.6 -17.6V100.9M308 -17.6V100.9M315.4 -17.6V100.9M322.8 -17.6V100.9M330.2 -17.6V100.9"],[1.4,"M-17.6 -17.6V100.9M-10.2 -17.6V100.9M-2.8 -17.6V100.9M4.6 -17.6V100.9M271 -17.6V100.9M278.4 -17.6V100.9M285.8 -17.6V100.9M293.2 -17.6V100.9"],[1.5,"M12 -17.6V100.9M19.4 -17.6V100.9M26.8 -17.6V100.9M34.2 -17.6V100.9M41.6 -17.6V100.9M49 -17.6V100.9M226.6 -17.6V100.9M234 -17.6V100.9M241.4 -17.6V100.9M248.8 -17.6V100.9M256.2 -17.6V100.9M263.6 -17.6V100.9"],[1.6,"M56.4 -17.6V100.9M63.8 -17.6V100.9M71.2 -17.6V100.9M78.6 -17.6V100.9M86 -17.6V100.9M93.4 -17.6V100.9M182.2 -17.6V100.9M189.6 -17.6V100.9M197 -17.6V100.9M204.4 -17.6V100.9M211.8 -17.6V100.9M219.2 -17.6V100.9"],[1.7,"M100.8 -17.6V100.9M108.2 -17.6V100.9M115.6 -17.6V100.9M123 -17.6V100.9M130.4 -17.6V100.9M137.8 -17.6V100.9M145.2 -17.6V100.9M152.6 -17.6V100.9M160 -17.6V100.9M167.4 -17.6V100.9M174.8 -17.6V100.9"]],
-};
+// Background dots.
+const SKIN =
+  "M4.6 4.6H271.1M4.6 12H271.1M4.6 19.4H271.1M4.6 26.8H271.1M4.6 34.2H271.1M4.6 41.6H271.1M4.6 49H271.1M4.6 56.4H271.1M4.6 63.8H271.1M4.6 71.2H271.1M4.6 78.6H271.1";
 const TAGLINE =
   "M46 2q-14 0-23-7q-9-6-13-18q-4-12-4-27q0-16 4-27q5-12 14-18q9-7 22-7q11 0 17 4q7 4 11 11l4 0l0-13l25 0l0 100l-25 0l0-13l-4 0q-4 6-10 11q-7 4-18 4zM53 -17q11 0 17-9q6-9 6-24q0-15-6-24q-6-9-17-9q-9 0-14 8q-5 9-5 25q0 17 5 25q5 8 14 8zM208 3q-23 0-35-15q-12-14-12-38q0-25 13-39q13-13 35-13q19 0 31 10q11 11 13 29l-26 0q-2-10-6-15q-5-5-12-5q-10 0-15 8q-5 9-5 25q0 16 5 25q5 9 15 9q7 0 12-6q4-5 6-15l26 0q-2 18-14 29q-11 11-31 11zM298 0l-27 0l0-100l27 0l0 100zM284 -111q-7 0-11-4q-3-4-3-10q0-6 3-10q4-3 11-3q7 0 11 3q4 4 4 10q0 6-4 10q-4 4-11 4zM356 2q-14 0-23-7q-9-6-13-18q-4-12-4-27q0-16 4-27q5-12 14-18q9-7 22-7q11 0 17 4q7 4 11 11l4 0l0-13l25 0l0 100l-25 0l0-13l-4 0q-4 6-10 11q-7 4-18 4zM363 -17q11 0 17-9q6-9 6-24q0-15-6-24q-6-9-17-9q-9 0-14 8q-5 9-5 25q0 17 5 25q5 8 14 8zM464 0l-27 0l0-100l25 0l0 18l4 0q1-5 3-9q3-4 9-7q6-3 15-3l5 0l0 24l-7 0q-14 0-21 8q-6 7-6 21l0 48zM543 0l-27 0l0-133l27 0l0 71l8 0l28-38l28 0l0 1l-34 46l38 52l0 1l-31 0l-29-42l-8 0l0 42zM655 2q-14 0-23-7q-9-6-14-18q-4-12-4-27q0-16 4-27q5-12 14-18q9-7 23-7q10 0 17 4q7 4 10 11l4 0l0-13l25 0l0 100l-25 0l0-13l-4 0q-3 6-10 11q-7 4-17 4zM662 -17q10 0 16-9q6-9 6-24q0-15-6-24q-6-9-16-9q-9 0-15 8q-5 9-5 25q0 17 5 25q6 8 15 8zM749 1q-8 0-12-4q-5-5-5-12q0-7 5-12q4-4 12-4q7 0 11 4q4 5 4 12q0 7-4 12q-4 4-11 4zM813 33l-27 0l0-133l25 0l0 13l4 0q3-6 10-11q7-4 18-4q13 0 22 7q9 7 13 18q5 12 5 27q0 16-5 27q-4 12-13 19q-9 6-22 6q-10 0-16-3q-7-4-10-10l-4 0l0 44zM835 -17q9 0 14-8q6-8 6-25q0-16-6-25q-5-8-14-8q-10 0-16 9q-6 9-6 24q0 15 6 24q6 9 16 9zM938 0l-29 0q-5-5-7-12q-2-7-2-18l0-103l27 0l0 100q0 13 3 20q3 7 8 12l0 1zM1020 33l-27 0l0-133l25 0l0 13l4 0q4-6 10-11q7-4 18-4q14 0 23 7q8 7 13 18q4 12 4 27q0 16-4 27q-5 12-14 19q-9 6-22 6q-10 0-16-3q-6-4-10-10l-4 0l0 44zM1042 -17q10 0 15-8q5-8 5-25q0-16-5-25q-5-8-15-8q-10 0-16 9q-6 9-6 24q0 15 6 24q6 9 16 9zM1135 0l-27 0l0-100l24 0l0 18l4 0q1-5 4-9q3-4 9-7q5-3 15-3l5 0l0 24l-7 0q-14 0-21 8q-6 7-6 21l0 48zM1229 3q-25 0-37-15q-12-14-12-38q0-24 12-38q12-14 37-14q25 0 37 14q12 14 12 38q0 24-12 38q-12 15-37 15zM1229 -15q11 0 16-9q5-9 5-26q0-17-5-26q-5-8-16-8q-11 0-16 8q-5 9-5 26q0 17 5 26q5 9 16 9zM1314 33l-28 0l0-1q5-5 8-13q2-7 2-18l0-101l27 0l0 104q0 11-2 18q-3 6-7 11zM1310 -111q-7 0-11-4q-4-4-4-10q0-6 4-10q4-3 11-3q7 0 11 3q3 4 3 10q0 6-3 10q-4 4-11 4zM1390 3q-24 0-36-15q-13-14-13-38q0-16 6-28q6-12 16-18q11-6 27-6q22 0 34 13q12 14 12 40l0 5l-68 0q1 13 6 20q6 8 16 8q8 0 12-5q5-5 7-11l25 0q-1 9-6 17q-5 8-15 13q-9 5-23 5zM1368 -61l41 0q0-11-5-17q-5-6-15-6q-9 0-14 5q-6 6-7 18zM1494 3q-23 0-35-15q-13-14-13-38q0-25 13-39q13-13 35-13q20 0 31 10q12 11 14 29l-27 0q-1-10-6-15q-4-5-12-5q-9 0-14 8q-6 9-6 25q0 16 5 25q6 9 15 9q8 0 12-6q5-5 6-15l27 0q-2 18-14 29q-11 11-31 11zM1600 0l-29 0q-4-4-6-11q-2-6-2-19l0-51l-14 0l0-19l14 0l0-25l27 0l0 25l16 0l0 19l-16 0l0 48q0 14 3 21q3 7 7 11l0 1z";
 const VIEW = {
   full: "0 0 275.6 108.6",
-  wordmark: "0 0 275.6 83.2",
   compact: "8.2 8.2 259.2 66.8",
   mark: "4.5 23 37.2 37.2",
 };
@@ -36,11 +33,6 @@ const CSS = `
 function wire(el: HTMLElement) {
   const svg = el.querySelector("svg")!;
   const lines = svg.querySelector("g")!;
-
-  // A page that uncovers the stamp from behind other content marks the box that
-  // opens up. The dots react everywhere in it, and its value is how many ms the
-  // name waits before it rises.
-  const area = el.closest<HTMLElement>("[data-ciarka-reveal]") ?? el;
 
   // Letter dots are full size already and only burn while the name has not risen
   // yet. Background dots exist wherever the skin does.
@@ -202,7 +194,7 @@ function wire(el: HTMLElement) {
   const rest = () => {
     sparkle = setTimeout(() => {
       rest();
-      const box = area.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
       const [x0, x1] = [Math.max(0, box.left), Math.min(innerWidth, box.right)];
       const [y0, y1] = [Math.max(0, box.top), Math.min(innerHeight, box.bottom)];
       if (frame || still.matches || document.hidden || x1 <= x0 || y1 <= y0) return;
@@ -216,9 +208,9 @@ function wire(el: HTMLElement) {
     }, 5000 * (0.5 + Math.random()));
   };
   if (skin) rest();
-  area.addEventListener("pointermove", move, { passive: true });
-  area.addEventListener("pointerleave", leave);
-  area.addEventListener("pointercancel", leave);
+  el.addEventListener("pointermove", move, { passive: true });
+  el.addEventListener("pointerleave", leave);
+  el.addEventListener("pointercancel", leave);
 
   // Below the fold it waits as bare skin, and the name rises when scrolled to.
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -228,26 +220,25 @@ function wire(el: HTMLElement) {
         el.dataset.ciarka = "flat";
         return;
       }
-      if (el.dataset.ciarka === "flat")
-        timer = setTimeout(() => {
-          el.dataset.ciarka = "rise";
-          wake();
-          timer = setTimeout(() => delete el.dataset.ciarka, 1700);
-        }, Number(area.dataset.ciarkaReveal ?? 0));
+      if (el.dataset.ciarka === "flat") {
+        el.dataset.ciarka = "rise";
+        wake();
+        timer = setTimeout(() => delete el.dataset.ciarka, 1700);
+      }
       seen.disconnect();
     },
     { threshold: 0.6 },
   );
-  seen.observe(area);
+  seen.observe(el);
 
   return () => {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     clearTimeout(sparkle);
     seen.disconnect();
-    area.removeEventListener("pointermove", move);
-    area.removeEventListener("pointerleave", leave);
-    area.removeEventListener("pointercancel", leave);
+    el.removeEventListener("pointermove", move);
+    el.removeEventListener("pointerleave", leave);
+    el.removeEventListener("pointercancel", leave);
     grown.forEach((r) => r.path.remove());
     delete el.dataset.ciarka;
   };
@@ -271,11 +262,9 @@ export function CiarkaStamp({ cut = "full", className = "", ...rest }: Props) {
       <style>{CSS}</style>
       <svg viewBox={VIEW[cut]} aria-hidden="true">
         <g fill="none" stroke="currentColor" strokeLinecap="round">
-          {SKIN[cut] && (
+          {cut === "full" && (
             <g className="ciarka-skin" strokeDasharray="0 7.4" opacity={0.6}>
-              {SKIN[cut].map(([size, d]) => (
-                <path key={size} strokeWidth={size} d={d} />
-              ))}
+              <path strokeWidth={1.7} d={SKIN} />
             </g>
           )}
           <g strokeWidth={6.8}>

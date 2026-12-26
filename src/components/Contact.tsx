@@ -163,8 +163,8 @@ export function Contact() {
 
 export function Footer() {
   return (
-    <footer>
-      <p className="mx-auto max-w-6xl px-6 pb-12 pt-6 text-xs text-muted">
+    <footer className="mx-auto flex max-w-6xl flex-col gap-10 px-6 pb-12 pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-xs text-muted">
         {identity.name} ·{" "}
         <a
           href={`mailto:${identity.email}`}
@@ -184,38 +184,10 @@ export function Footer() {
         </a>
         , and its test suite runs in CI before every deploy.
       </p>
-      {/* The page's signature, uncovered by the end of the page: the stamp is
-          fixed to the bottom of the screen, and clip-path shows it only through
-          this box. Its background dots fill the box. The height is 15 rows of
-          them (one row is 26.85 / 1000 of the stamp's width), so no row is cut
-          in half. The name rises half a second after the box has opened. */}
-      <div
-        data-ciarka-reveal="500"
-        className="relative h-[calc(min(36rem,100vw-3rem)*0.4028)] bg-[#03050a] [clip-path:inset(0)]"
-      >
-        <div className="fixed inset-x-0 bottom-0 flex h-[inherit] items-center justify-center px-6">
-          {/* A link to ciarka.pl would do nothing here, so it goes to the top.
-              Browsers do not scroll to a fixed element on Tab, hence onFocus. */}
-          <CiarkaStamp
-            cut="wordmark"
-            href="#top"
-            aria-label="ciarka.pl, back to top"
-            data-umami-event="footer-stamp"
-            onFocus={(e) => {
-              if (e.currentTarget.matches(":focus-visible"))
-                e.currentTarget
-                  .closest("footer")
-                  ?.scrollIntoView({ block: "end" });
-            }}
-            className="w-full max-w-xl text-[#535e78] [&>svg]:overflow-visible"
-          />
-        </div>
-        {/* The page's shadow on the strip below it. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-10 border-t border-glass-border bg-linear-to-b from-black/60 to-transparent"
-        />
-      </div>
+      <CiarkaStamp
+        data-umami-event="footer-stamp"
+        className="w-52 shrink-0 text-text"
+      />
     </footer>
   );
 }
