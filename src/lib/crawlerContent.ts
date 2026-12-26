@@ -236,6 +236,13 @@ export function renderLlmsTxt(content: CrawlerContent): string {
   }
   lines.push("");
 
+  lines.push(
+    "## Stamp",
+    "",
+    `- [The ciarka.pl stamp](${ORIGIN}/stamp.txt): instructions and current code for adding the "a ciarka.pl project" mark to a project`,
+    "",
+  );
+
   lines.push("## Contact", "");
   for (const link of content.contactLinks) {
     // mailto: would just repeat `value`, and Discord has no URL at all - both

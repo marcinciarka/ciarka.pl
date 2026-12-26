@@ -55,22 +55,22 @@ export function AuroraHero() {
         registerCapture(created.captureFrame);
         registerSettle(created.onceSettled);
         registerFrameState(created.frameState);
+        syncPaused();
       }
       unsubscribeSeed = subscribe((next, fade) => handle?.setSeed(next, fade));
     });
 
-    const onVisibility = () => handle?.setPaused(document.hidden);
-    document.addEventListener("visibilitychange", onVisibility);
-
-    let observer: IntersectionObserver | undefined;
-    if (containerRef.current) {
-      observer = new IntersectionObserver(
-        ([entry]) =>
-          handle?.setPaused(!entry.isIntersecting || document.hidden),
-        { threshold: 0.01 },
+    // Paused in a hidden tab, and once the page has scrolled past the hero,
+    // where the sky has faded out completely (see the scroll effect below). An
+    // IntersectionObserver cannot tell: the container is fixed, so it always
+    // counts as on screen.
+    const syncPaused = () =>
+      handle?.setPaused(
+        document.hidden || window.scrollY >= window.innerHeight,
       );
-      observer.observe(containerRef.current);
-    }
+    document.addEventListener("visibilitychange", syncPaused);
+    window.addEventListener("scroll", syncPaused, { passive: true });
+    window.addEventListener("resize", syncPaused);
 
     return () => {
       cancelled = true;
@@ -79,8 +79,9 @@ export function AuroraHero() {
       registerSettle(null);
       registerFrameState(null);
       unsubscribeSeed();
-      document.removeEventListener("visibilitychange", onVisibility);
-      observer?.disconnect();
+      document.removeEventListener("visibilitychange", syncPaused);
+      window.removeEventListener("scroll", syncPaused);
+      window.removeEventListener("resize", syncPaused);
       handle?.destroy();
     };
   }, [reducedMotion]);

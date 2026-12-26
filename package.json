@@ -15,7 +15,9 @@
     "aurora:still": "node scripts/generate-aurora-still.mjs",
     "posters": "node scripts/generate-recording-posters.mjs",
     "postinstall": "node scripts/setup-contracts.mjs",
-    "cv": "node scripts/generate-cv.mjs"
+    "cv": "node scripts/generate-cv.mjs",
+    "stamp": "node stamp/generate.mjs",
+    "stamp:readability": "node stamp/readability.mjs"
   },
   "dependencies": {
     "@fontsource/instrument-sans": "5.3.0",

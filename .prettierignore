@@ -2,3 +2,4 @@
 .playwright-mcp
 public
 package-lock.json
+src/components/CiarkaStamp.tsx
