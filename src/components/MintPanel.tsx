@@ -75,11 +75,9 @@ const WARMING_MESSAGE =
 const SIZE_BLOCKED_MESSAGE =
   "This aurora encodes to more than 16 kB, which is too large to live on-chain. Try a new aurora — most of them fit.";
 
-const buttonClass =
-  "rounded-lg border border-text/15 bg-ink/50 px-3.5 py-2 text-[0.8125rem] font-medium text-muted backdrop-blur-md transition-colors hover:border-text/35 hover:bg-ink/70 hover:text-text disabled:cursor-default disabled:opacity-45 disabled:hover:border-text/15 disabled:hover:bg-ink/50 disabled:hover:text-muted";
+const buttonClass = "plate";
 
-const primaryButtonClass =
-  "rounded-full border border-ember/60 bg-ember/10 px-4 py-2 font-mono text-xs text-ember backdrop-blur-xl transition-colors hover:bg-ember/20 disabled:cursor-default disabled:opacity-45 disabled:hover:bg-ember/10";
+const primaryButtonClass = "plate plate-main";
 
 type MintPanelProps = {
   active: boolean; // the mint segment is showing
@@ -685,7 +683,7 @@ export function MintPanel({
             <img
               src={subject.snapshot.dataUrl}
               alt="Your aurora snapshot"
-              className={`mb-3 aspect-square w-full rounded-xl border border-glass-border object-cover${
+              className={`frame mb-3 aspect-square w-full object-cover${
                 rerolling ? " opacity-40" : ""
               }`}
             />
@@ -761,14 +759,14 @@ export function MintPanel({
                   {typeof owned === "object" && owned !== null && (
                     <>
                       {ownedImage === "loading" ? (
-                        <div className="aspect-square w-full animate-pulse rounded-xl border border-glass-border bg-glass" />
+                        <div className="frame aspect-square w-full animate-pulse" />
                       ) : (
                         ownedImage !== null &&
                         ownedImage !== "failed" && (
                           <img
                             src={ownedImage}
                             alt={`Your minted aurora #${owned.tokenId}`}
-                            className="aspect-square w-full rounded-xl border border-glass-border object-cover"
+                            className="frame aspect-square w-full object-cover"
                           />
                         )
                       )}
@@ -834,7 +832,7 @@ export function MintPanel({
               claimed the aurora matters most. So the dl itself is no longer
               gated on wallet-minted; only the candidate rows are. */}
           {(mintable !== "wallet-minted" || account !== null) && (
-            <dl className="mt-3 space-y-0.5 font-mono text-xs text-muted">
+            <dl className="display mt-3 space-y-1 px-3! py-2.5! font-mono text-xs text-muted">
               {mintable !== "wallet-minted" && (
                 <>
                   <div className="flex justify-between gap-2">
@@ -872,7 +870,7 @@ export function MintPanel({
                       // clear mintable and resurrect the candidate rows under
                       // a done panel describing a mint that already happened.
                       disabled={sealed || phase.step === "done"}
-                      className="rounded-full border border-glass-border px-2 py-0.5 text-[10px] text-muted transition-colors hover:border-ember/60 hover:text-text disabled:cursor-default disabled:opacity-45 disabled:hover:border-glass-border disabled:hover:text-muted"
+                      className="plate plate-small"
                     >
                       disconnect
                     </button>
@@ -890,7 +888,7 @@ export function MintPanel({
             href={explorerUrl}
             target="_blank"
             rel="noreferrer"
-            className="rounded-full border border-glass-border px-2.5 py-1 font-mono text-[10px] text-muted transition-colors hover:border-ember/60 hover:text-text"
+            className="plate plate-small inline-block"
           >
             contract ↗
           </a>

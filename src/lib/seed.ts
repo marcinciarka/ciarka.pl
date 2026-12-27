@@ -8,7 +8,7 @@ export function randomSeed(): AuroraSeed {
 
 // mulberry32: tiny deterministic PRNG so one uint32 fans out into all
 // the randomness the shader needs (noise offset + animation phase).
-function mulberry32(a: number): () => number {
+export function mulberry32(a: number): () => number {
   return () => {
     a |= 0;
     a = (a + 0x6d2b79f5) | 0;

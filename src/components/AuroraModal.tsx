@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { closeIcon } from "../hardware/icons";
+import { pressSound } from "../hardware/sound";
+import { RoundFace } from "../hardware/Toolbar";
 import { lockScroll } from "../lib/scrollLock";
 import { FOCUSABLE_SELECTOR, nextFocusIndex } from "../lib/focusCycle";
 
@@ -20,12 +23,6 @@ type AuroraModalProps = {
   onClose: () => void;
   children: React.ReactNode;
 };
-
-const segmentBase =
-  "rounded-full px-3 py-1 font-mono text-xs transition-colors disabled:cursor-default";
-const segmentOn = "border border-ember/60 bg-ember/10 text-ember";
-const segmentOff =
-  "border border-glass-border text-muted hover:border-ember/60 hover:text-text";
 
 export function AuroraModal({
   title,
@@ -125,7 +122,7 @@ export function AuroraModal({
       aria-modal="true"
       aria-label={title}
       // z-60 clears the nav (z-50), matching RecordingPreview.
-      className="fixed inset-0 z-60 flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm sm:p-8"
+      className="fixed inset-0 z-60 flex items-center justify-center bg-ink/50 p-4 sm:p-8"
       onClick={close}
     >
       <div
@@ -133,34 +130,29 @@ export function AuroraModal({
         // Focus target of last resort while sealed; -1 keeps it out of the
         // tab cycle itself.
         tabIndex={-1}
-        className="flex max-h-[85svh] w-full max-w-4xl flex-col rounded-2xl border border-glass-border bg-ink-raise p-4 shadow-2xl sm:p-5"
+        className="frosted frosted-dialog flex max-h-[85svh] w-full max-w-4xl flex-col rounded-2xl p-4 sm:p-5"
         onClick={(e) => e.stopPropagation()}
+        onClickCapture={pressSound}
       >
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-3 border-b border-glass-border pb-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="font-display text-sm font-semibold text-text">
-              {title}
-            </h2>
+            <h2 className="font-display text-lg text-text">{title}</h2>
             {subtitle && (
-              <p className="mt-0.5 font-mono text-[10px] text-muted">
-                {subtitle}
-              </p>
+              <p className="mt-0.5 font-mono text-xs text-muted">{subtitle}</p>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-3 max-sm:w-full">
             {showMintSegment && (
-              <div className="flex items-center gap-1">
-                {/* aria-pressed, not colour alone: `segmentOn` differs from
-                    `segmentOff` only by the ember border and fill, which
-                    leaves the selected segment unannounced to a screen
-                    reader and fails WCAG 1.4.1 for anyone who can't
-                    distinguish it. */}
+              <div className="selector">
+                {/* aria-pressed also drives the look: the selected key stays
+                    pressed in and lit, so neither a screen reader nor
+                    someone who can't tell the colours apart misses it. */}
                 <button
                   type="button"
                   aria-pressed={segment === "gallery"}
                   disabled={sealed}
                   onClick={() => onSegment("gallery")}
-                  className={`${segmentBase} ${segment === "gallery" ? segmentOn : segmentOff} ${sealed ? "opacity-45" : ""}`}
+                  className="plate plate-small"
                 >
                   gallery
                 </button>
@@ -169,7 +161,7 @@ export function AuroraModal({
                   aria-pressed={segment === "mint"}
                   disabled={sealed}
                   onClick={() => onSegment("mint")}
-                  className={`${segmentBase} ${segment === "mint" ? segmentOn : segmentOff} ${sealed ? "opacity-45" : ""}`}
+                  className="plate plate-small"
                 >
                   mint yours
                 </button>
@@ -183,14 +175,14 @@ export function AuroraModal({
                 type="button"
                 onClick={close}
                 aria-label="Close"
-                className="rounded-full border border-glass-border px-2 py-0.5 font-mono text-xs text-muted transition-colors hover:border-ember/60 hover:text-text"
+                className="round"
               >
-                ✕
+                <RoundFace icon={closeIcon} />
               </button>
             )}
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="-m-1 min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">
           {children}
         </div>
       </div>

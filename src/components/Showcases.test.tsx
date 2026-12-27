@@ -27,6 +27,10 @@ describe("blockLink", () => {
   it("falls back to the live site", () => {
     expect(blockLink(byId("chainvibe")).href).toBe("https://chainvi.be/");
     expect(blockLink(byId("supersmooth")).href).toBe("https://supersmooth.fi/");
+    expect(blockLink(byId("optics"))).toEqual({
+      label: "Live site",
+      href: "/optics/",
+    });
   });
 
   it("only links to site pages the build emits", () => {

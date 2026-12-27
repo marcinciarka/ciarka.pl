@@ -154,6 +154,25 @@ export default defineConfig({
           new URL("./jaksietumieszka/index.html", import.meta.url),
         ),
         hiring: fileURLToPath(new URL("./hiring/index.html", import.meta.url)),
+        optics: fileURLToPath(new URL("./optics/index.html", import.meta.url)),
+        diffraction: fileURLToPath(
+          new URL("./optics/diffraction/index.html", import.meta.url),
+        ),
+        kaleidoscope: fileURLToPath(
+          new URL("./optics/kaleidoscope/index.html", import.meta.url),
+        ),
+        afterglow: fileURLToPath(
+          new URL("./optics/afterglow/index.html", import.meta.url),
+        ),
+        filament: fileURLToPath(
+          new URL("./optics/filament/index.html", import.meta.url),
+        ),
+        crystal: fileURLToPath(
+          new URL("./optics/crystal/index.html", import.meta.url),
+        ),
+        ringshine: fileURLToPath(
+          new URL("./optics/ringshine/index.html", import.meta.url),
+        ),
       },
     },
   },

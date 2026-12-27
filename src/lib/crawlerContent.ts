@@ -221,7 +221,7 @@ export function renderLlmsTxt(content: CrawlerContent): string {
     lines.push(s.description, "");
     for (const h of s.highlights) lines.push(`- ${h}`);
     lines.push("", `- Stack: ${s.tech.join(", ")}`, `- Status: ${s.status}`);
-    if (s.liveUrl) lines.push(`- Live: ${s.liveUrl}`);
+    if (s.liveUrl) lines.push(`- Live: ${absolute(s.liveUrl)}`);
     if (s.caseStudyUrl) lines.push(`- Case study: ${absolute(s.caseStudyUrl)}`);
     if (s.note) lines.push(`- Note: ${s.note}`);
     if (s.npm) lines.push(`- npm: ${s.npm.pkg} (${s.npm.url})`);
@@ -276,6 +276,13 @@ export const SITE_PATHS = [
   "/aurora/",
   "/jaksietumieszka/",
   "/hiring/",
+  "/optics/",
+  "/optics/diffraction/",
+  "/optics/kaleidoscope/",
+  "/optics/afterglow/",
+  "/optics/filament/",
+  "/optics/crystal/",
+  "/optics/ringshine/",
 ] as const;
 
 /**

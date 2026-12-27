@@ -222,6 +222,7 @@ describe("renderSitemapXml", () => {
   it("lists both case study pages", () => {
     const xml = renderSitemapXml("2026-08-03T13:07:30.102Z");
     expect(xml).toContain("<loc>https://ciarka.pl/aurora/</loc>");
+    expect(xml).toContain("<loc>https://ciarka.pl/optics/</loc>");
     expect(xml).toContain("<loc>https://ciarka.pl/jaksietumieszka/</loc>");
   });
 

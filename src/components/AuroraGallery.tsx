@@ -33,14 +33,11 @@ type AuroraGalleryProps = {
   cacheEpoch: number;
 };
 
-const buttonClass =
-  "rounded-lg border border-text/15 bg-ink/50 px-3.5 py-2 text-[0.8125rem] font-medium text-muted backdrop-blur-md transition-colors hover:border-text/35 hover:bg-ink/70 hover:text-text disabled:cursor-default disabled:opacity-45 disabled:hover:border-text/15 disabled:hover:bg-ink/50 disabled:hover:text-muted";
+const buttonClass = "plate";
 
-const primaryButtonClass =
-  "rounded-full border border-ember/60 bg-ember/10 px-4 py-2 font-mono text-xs text-ember backdrop-blur-xl transition-colors hover:bg-ember/20";
+const primaryButtonClass = "plate plate-main";
 
-const pagerClass =
-  "rounded-full border border-glass-border px-2.5 py-1 transition-colors hover:border-ember/60 hover:text-text disabled:cursor-default disabled:opacity-40 disabled:hover:border-glass-border disabled:hover:text-muted";
+const pagerClass = "plate plate-small";
 
 // One row of placeholders, sized to the grid below so nothing shifts when the
 // real tiles arrive. Every aurora is square, so the skeleton can claim the
@@ -68,7 +65,7 @@ function GallerySkeleton() {
         {SKELETON_TILES.map((visibility, i) => (
           <li key={i} className={visibility}>
             <div className="flex w-full flex-col gap-1">
-              <div className="aspect-square w-full overflow-hidden rounded-lg border border-glass-border bg-glass">
+              <div className="frame aspect-square w-full overflow-hidden">
                 {/* Slight stagger so the row reads as one wave rather than five
                     tiles pulsing in lockstep. Kept well under the sweep's own
                     duration - a larger offset puts neighbouring tiles far
@@ -218,7 +215,7 @@ export function AuroraGallery({
           ref={backRef}
           type="button"
           onClick={() => setSelected(null)}
-          className="mb-3 rounded-full border border-glass-border px-2.5 py-1 font-mono text-[10px] text-muted transition-colors hover:border-ember/60 hover:text-text"
+          className="plate plate-small mb-4!"
         >
           ← all auroras
         </button>
@@ -226,13 +223,13 @@ export function AuroraGallery({
           <img
             src={selected.dataUrl}
             alt={`Aurora #${selected.tokenId}`}
-            className="aspect-square w-full rounded-xl border border-glass-border object-cover sm:max-w-xs"
+            className="frame aspect-square w-full object-cover sm:max-w-xs"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <h3 className="font-display text-sm font-semibold text-text">
               aurora #{String(selected.tokenId)}
             </h3>
-            <dl className="space-y-0.5 font-mono text-xs text-muted">
+            <dl className="display space-y-1 px-3! py-2.5! font-mono text-xs text-muted">
               <div className="flex justify-between gap-2">
                 <dt>seed</dt>
                 <dd className="tabular-nums">{selected.seed}</dd>
@@ -334,14 +331,14 @@ export function AuroraGallery({
                 returnTileRef.current = String(item.tokenId);
                 setSelected(item);
               }}
-              className="group flex w-full flex-col gap-1 rounded-lg text-left"
+              className="group flex w-full flex-col gap-1.5 rounded-lg text-left"
             >
               <img
                 src={item.dataUrl}
                 alt={`Aurora #${item.tokenId}`}
-                className="aspect-square w-full rounded-lg border border-glass-border object-cover transition-colors group-hover:border-ember/60"
+                className="frame frame-pick aspect-square w-full object-cover"
               />
-              <span className="font-mono text-[10px] text-muted transition-colors group-hover:text-ember">
+              <span className="font-mono text-xs text-muted transition-colors group-hover:text-ember">
                 #{String(item.tokenId)}
               </span>
             </button>
@@ -349,7 +346,7 @@ export function AuroraGallery({
         ))}
       </ul>
       {state.page.total > GALLERY_PAGE_SIZE && (
-        <div className="mt-3 flex items-center justify-between gap-2 font-mono text-[10px] text-muted">
+        <div className="mt-4 flex items-center justify-between gap-2 font-mono text-xs text-muted">
           <button
             type="button"
             disabled={page === 0}

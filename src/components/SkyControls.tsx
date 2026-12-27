@@ -16,31 +16,42 @@ import {
   whenSkySettled,
 } from "../lib/skyStore";
 import type { Fade } from "../lib/aurora";
-import {
-  EXPORT_RESOLUTIONS,
-  exportAurora,
-  type ExportKind,
-} from "../lib/exportAurora";
+import { exportAurora } from "../lib/exportAurora";
 import { setBusy, subscribeIntent, type SkyIntent } from "../lib/skyIntents";
 import { CONTRACT_DEPLOYED } from "../lib/contractAddress";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { useMintedTotal } from "../hooks/useMintedTotal";
+import {
+  closeIcon,
+  exportIcon,
+  galleryIcon,
+  sparkIcon,
+} from "../hardware/icons";
+import { Knob } from "../hardware/Knob";
+import { SlideSwitch } from "../hardware/SlideSwitch";
+import {
+  Control,
+  Divider,
+  Key,
+  Readout,
+  RoundFace,
+  Toolbar,
+} from "../hardware/Toolbar";
+import type { Range } from "../hardware/turn";
 import { AuroraModal, type Segment } from "./AuroraModal";
 import { AuroraGallery } from "./AuroraGallery";
+import { ExportDialog } from "./ExportDialog";
 import { MintPanel } from "./MintPanel";
 
 import { track } from "../lib/track";
 import { lockScroll } from "../lib/scrollLock";
-import {
-  buttonPrimary,
-  buttonSecondary,
-  iconPillClass,
-  pillClass,
-} from "./pillClass";
+import { pillClass } from "./pillClass";
 
 // Slideshow fades: longer than a click's, and linear so consecutive fades
 // flow into each other at a constant rate.
-const PLAY_FADE: Fade = { seconds: 5, linear: true };
+// The knob sets how long one takes, in seconds, from the next fade on.
+const DEFAULT_FADE = 5;
+const FADE_RANGE: Range = { min: 2, max: 20, step: 1 };
 
 export function SkyControls() {
   const reducedMotion = useReducedMotion();
@@ -68,27 +79,8 @@ export function SkyControls() {
   const [galleryPending, setGalleryPending] = useState(false);
   // Slideshow: back-to-back fades, so the sky never stops changing.
   const [playing, setPlaying] = useState(false);
+  const [fadeSeconds, setFadeSeconds] = useState(DEFAULT_FADE);
   const exportDialogRef = useRef<HTMLDialogElement>(null);
-  const [exportSize, setExportSize] = useState(EXPORT_RESOLUTIONS[0]);
-  const [exporting, setExporting] = useState<ExportKind | null>(null);
-  const [exportProgress, setExportProgress] = useState(0);
-  const [exportError, setExportError] = useState<string | null>(null);
-  const runExport = async (kind: ExportKind) => {
-    track("aurora-export", {
-      kind,
-      size: `${exportSize.width}x${exportSize.height}`,
-    });
-    setExporting(kind);
-    setExportProgress(0);
-    setExportError(null);
-    try {
-      await exportAurora(kind, exportSize, setExportProgress);
-    } catch (e) {
-      setExportError(e instanceof Error ? e.message : "Export failed.");
-    } finally {
-      setExporting(null);
-    }
-  };
   const [open, setOpen] = useState(false);
   // Pass `open` so the viem/mint chunk only loads when the modal is shown —
   // not on idle after first paint.
@@ -395,8 +387,8 @@ export function SkyControls() {
   useEffect(() => {
     if (!playing || spinning || mintActive) return;
     track("new-aurora", { from: "theatre-play" });
-    startReseed(PLAY_FADE);
-  }, [playing, spinning, mintActive, startReseed]);
+    startReseed({ seconds: fadeSeconds, linear: true });
+  }, [playing, spinning, mintActive, startReseed, fadeSeconds]);
 
   return (
     <>
@@ -447,207 +439,122 @@ export function SkyControls() {
 
       {theatre && (
         // Studio controls: one bar along the bottom, the corners stay empty.
-        // While the slideshow plays the bar folds into a single stop button
-        // at 30% opacity, back to full on hover or focus.
+        // While the slideshow plays the bar folds down to its two controls at
+        // 30% opacity, back to full on hover or keyboard focus.
         <div
           data-theatre-keep
           className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]"
         >
-          <div
-            className={`pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-xl border border-text/10 bg-ink/40 p-2 backdrop-blur-md transition-opacity duration-500 starting:opacity-0 ${
+          <Toolbar
+            className={`transition-opacity duration-500 sm:[--key-space:1rem] starting:opacity-0 ${
               playing
-                ? "opacity-30 hover:opacity-100 focus-within:opacity-100"
+                ? "opacity-30 hover:opacity-100 active:opacity-100 has-focus-visible:opacity-100"
                 : ""
             }`}
+            keys={
+              !playing && (
+                <>
+                  <Key
+                    icon={sparkIcon}
+                    lit={spinning}
+                    // Locked out for the length of the crossfade (a second
+                    // click mid-fade would cut the transition short) and while
+                    // a mint snapshot is frozen (seed-provenance guard above).
+                    // Waits for the fade itself, not a timer, because the fade
+                    // runs on the renderer's pause-adjusted clock (see
+                    // startReseed / whenSkySettled).
+                    disabled={spinning || mintActive}
+                    onClick={() => {
+                      track("new-aurora", { from: "theatre" });
+                      startReseed();
+                    }}
+                  >
+                    new aurora
+                  </Key>
+                  {CONTRACT_DEPLOYED && (
+                    <Key
+                      ref={galleryTriggerRef}
+                      icon={galleryIcon}
+                      lit={galleryPending}
+                      // The mint segment must not open mid-crossfade (it would
+                      // freeze a snapshot of two blended skies against one
+                      // seed), so the click waits for the fade to settle
+                      // (galleryPending) rather than being disabled.
+                      disabled={open || galleryPending}
+                      onClick={() => {
+                        track("gallery-open", { from: "theatre" });
+                        setGalleryPending(true);
+                      }}
+                    >
+                      gallery & mint
+                    </Key>
+                  )}
+                  <Key
+                    icon={exportIcon}
+                    // Disabled mid-fade: the frame on screen is a blend of two
+                    // skies.
+                    disabled={spinning}
+                    onClick={() => {
+                      track("aurora-export-open");
+                      exportDialogRef.current?.showModal();
+                    }}
+                  >
+                    export
+                  </Key>
+                </>
+              )
+            }
           >
-            {playing ? (
-              <button
-                type="button"
-                onClick={() => setPlaying(false)}
-                aria-label="Stop slideshow"
-                className={iconPillClass}
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 16 16"
-                  className="h-3 w-3"
-                  fill="currentColor"
-                >
-                  <path d="M3 3h10v10H3z" />
-                </svg>
-              </button>
-            ) : (
+            {!playing && (
               <>
                 <button
                   type="button"
                   onClick={exitTheatre}
                   aria-label="Close aurora studio"
                   title="Close (Esc)"
-                  className={iconPillClass}
+                  className="round"
                 >
-                  <span aria-hidden="true">✕</span>
+                  <Control label="close">
+                    <RoundFace icon={closeIcon} />
+                  </Control>
                 </button>
-                {CONTRACT_DEPLOYED && (
-                  <button
-                    ref={galleryTriggerRef}
-                    type="button"
-                    // The mint segment must not open mid-crossfade (it would
-                    // freeze a snapshot of two blended skies against one
-                    // seed), so the click waits for the fade to settle
-                    // (galleryPending) rather than being disabled.
-                    disabled={open || galleryPending}
-                    onClick={() => {
-                      track("gallery-open", { from: "theatre" });
-                      setGalleryPending(true);
-                    }}
-                    className={`${pillClass} text-ember`}
-                  >
-                    gallery & mint
-                  </button>
-                )}
-                <button
-                  type="button"
-                  // Disabled mid-fade: the frame on screen is a blend of two
-                  // skies.
-                  disabled={spinning}
-                  onClick={() => {
-                    track("aurora-export-open");
-                    setExportError(null);
-                    exportDialogRef.current?.showModal();
-                  }}
-                  className={pillClass}
-                >
-                  export
-                </button>
-                <button
-                  type="button"
-                  aria-label="Play slideshow"
-                  disabled={mintActive}
-                  onClick={() => setPlaying(true)}
-                  className={iconPillClass}
-                >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 16 16"
-                    className="h-3.5 w-3.5"
-                    fill="currentColor"
-                  >
-                    <path d="M4 2.5v11l9.5-5.5z" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  // Locked out for the length of the crossfade (a second
-                  // click mid-fade would cut the transition short) and while
-                  // a mint snapshot is frozen (seed-provenance guard above).
-                  // Waits for the fade itself, not a timer, because the fade
-                  // runs on the renderer's pause-adjusted clock (see
-                  // startReseed / whenSkySettled).
-                  disabled={spinning || mintActive}
-                  onClick={() => {
-                    track("new-aurora", { from: "theatre" });
-                    startReseed();
-                  }}
-                  className={pillClass}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={
-                      spinning ? "inline-block animate-spin" : "inline-block"
-                    }
-                  >
-                    ✦
-                  </span>
-                  new aurora
-                </button>
+                <Divider />
               </>
             )}
-          </div>
+            <Control label="slideshow">
+              <SlideSwitch
+                label="Slideshow"
+                on={playing}
+                disabled={mintActive && !playing}
+                onChange={setPlaying}
+              />
+            </Control>
+            <Control label={<Readout label="fade" value={`${fadeSeconds}s`} />}>
+              <Knob
+                label="Slideshow fade"
+                value={fadeSeconds}
+                range={FADE_RANGE}
+                valueText={`${fadeSeconds} seconds`}
+                onChange={setFadeSeconds}
+                onReset={() => setFadeSeconds(DEFAULT_FADE)}
+              />
+            </Control>
+          </Toolbar>
         </div>
       )}
 
-      {/* Both buttons go through exportAurora, which does not render
-          anything yet. Native <dialog> gives the focus trap, Escape and the
-          backdrop for free. */}
-      <dialog
+      <ExportDialog
         ref={exportDialogRef}
-        data-theatre-keep
-        aria-labelledby="export-aurora-title"
-        className="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-2xl border border-glass-border bg-ink-raise p-5 text-text backdrop:bg-ink/60"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="export-aurora-title" className="font-display text-lg">
-            Export this aurora
-          </h2>
-          <button
-            type="button"
-            onClick={() => exportDialogRef.current?.close()}
-            aria-label="Close"
-            className={iconPillClass}
-          >
-            <span aria-hidden="true">✕</span>
-          </button>
-        </div>
-        <div className="mt-5 grid gap-6 sm:grid-cols-2">
-          <fieldset>
-            <legend className="mb-2 text-sm text-muted">Resolution</legend>
-            <div className="flex flex-col gap-1.5">
-              {EXPORT_RESOLUTIONS.map((r) => (
-                <label
-                  key={r.label}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-glass-border px-3 py-2 text-sm transition-colors hover:border-text/35 has-checked:border-ember/60 has-checked:bg-ember/8"
-                >
-                  <input
-                    type="radio"
-                    name="export-resolution"
-                    value={`${r.width}x${r.height}`}
-                    checked={r === exportSize}
-                    onChange={() => setExportSize(r)}
-                    className="accent-ember"
-                  />
-                  <span className="flex-1">{r.label}</span>
-                  <span className="font-mono text-xs text-muted tabular-nums">
-                    {r.width} × {r.height}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="flex flex-col justify-center gap-3">
-            <button
-              type="button"
-              disabled={exporting !== null}
-              onClick={() => runExport("image")}
-              className={`${buttonPrimary} justify-center disabled:cursor-default disabled:opacity-60`}
-            >
-              {exporting === "image" ? "Exporting…" : "Export as image"}
-            </button>
-            <div
-              aria-hidden="true"
-              className="flex items-center gap-3 text-xs text-muted"
-            >
-              <span className="h-px flex-1 bg-glass-border" />
-              or
-              <span className="h-px flex-1 bg-glass-border" />
-            </div>
-            <button
-              type="button"
-              disabled={exporting !== null}
-              onClick={() => runExport("video")}
-              className={`${buttonSecondary} justify-center disabled:cursor-default disabled:opacity-60`}
-            >
-              {exporting === "video"
-                ? `Rendering… ${Math.round(exportProgress * 100)}%`
-                : "Export as video"}
-            </button>
-          </div>
-        </div>
-        {exportError && (
-          <p role="alert" className="mt-4 text-sm text-ember">
-            {exportError}
-          </p>
-        )}
-      </dialog>
+        title="Export this aurora"
+        note="The video is a 20-second loop that starts from this moment."
+        onExport={(kind, size, onProgress) => {
+          track("aurora-export", {
+            kind,
+            size: `${size.width}x${size.height}`,
+          });
+          return exportAurora(kind, size, onProgress);
+        }}
+      />
 
       {open && (
         <AuroraModal

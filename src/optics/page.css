@@ -1,0 +1,5 @@
+/* index.css reserves space for a scrollbar; this page never scrolls, and the
+   empty strip shows next to a full-screen picture. */
+html {
+  scrollbar-gutter: auto;
+}

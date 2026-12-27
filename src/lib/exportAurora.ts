@@ -1,17 +1,13 @@
 import { createFrameRenderer, renderStill } from "./aurora";
 import { currentFrameState, getSeed } from "./skyStore";
 import type { AuroraSeed } from "./seed";
-
-export type ExportKind = "image" | "video";
-export type ExportSize = { label: string; width: number; height: number };
-
-export const EXPORT_RESOLUTIONS: ExportSize[] = [
-  { label: "Full HD", width: 1920, height: 1080 },
-  { label: "QHD", width: 2560, height: 1440 },
-  { label: "4K", width: 3840, height: 2160 },
-  { label: "Square", width: 2048, height: 2048 },
-  { label: "Phone", width: 1080, height: 1920 },
-];
+import {
+  download,
+  stampedName,
+  type ExportKind,
+  type ExportSize,
+} from "./exportImage";
+import { encodeLoop } from "./exportVideo";
 
 // Mild: the sky is soft by design, so this mostly crisps the dust and the
 // curtain edges. Higher values start to ring around the stars.
@@ -30,10 +26,7 @@ export function exportFileName(
   date: Date,
   ext: string,
 ): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  const day = `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
-  const time = `${p(date.getHours())}${p(date.getMinutes())}${p(date.getSeconds())}`;
-  return `ciarka.pl-aurora-${seed}-${size.width}x${size.height}-${day}-${time}.${ext}`;
+  return stampedName(`aurora-${seed}`, size, date, ext);
 }
 
 // Unsharp mask with a 3x3 cross Laplacian over RGBA pixels: each colour
@@ -63,16 +56,6 @@ export function sharpen(
     }
   }
   return out;
-}
-
-function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  // Deferred: revoking in the same task can cancel the download in Safari.
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 async function exportImage(size: ExportSize): Promise<void> {
@@ -110,14 +93,6 @@ async function exportImage(size: ExportSize): Promise<void> {
 const LOOP_SECONDS = 20;
 const LOOP_OVERLAP = 3;
 const VIDEO_FPS = 30;
-// Fallback bitrate where the browser cannot encode by quantizer: about
-// 50 Mbps at 4K and 12 Mbps at Full HD. High for this little motion, because
-// the gradients band visibly at lower bitrates.
-const VIDEO_BITS_PER_PIXEL = 0.2;
-// H.264 quantizer, 0 (lossless) to 51. 16 left the stars soft; 10 keeps
-// them crisp at roughly 1 MB per second of Full HD and 2 MB per second of
-// 4K.
-const VIDEO_QUANTIZER = 10;
 
 // Frame `i` of the loop: its time offset from the start, and how much of the
 // sky LOOP_SECONDS earlier is mixed in (smoothstep from 0 up to 1 over the
@@ -137,80 +112,41 @@ async function exportVideo(
   size: ExportSize,
   onProgress: (done: number) => void,
 ): Promise<void> {
-  // Loaded on demand: the muxer is only needed by the few who export video.
-  const {
-    BufferTarget,
-    CanvasSource,
-    Mp4OutputFormat,
-    Output,
-    Quality,
-    canEncodeVideo,
-  } = await import("mediabunny");
   const { width, height } = size;
-  // Constant quality (quantizer, like FFmpeg's CRF) where the browser
-  // supports it: the hardware encoder ignored the bitrate on this slow
-  // footage and spent a tenth of it, and the drop in quality from the
-  // keyframe to the last frame showed up as a jump at the loop point. The
-  // bitrate is the fallback where quantizers are not available.
-  const quality = new Quality({
-    quantizer: VIDEO_QUANTIZER,
-    bitrate: Math.round(width * height * VIDEO_FPS * VIDEO_BITS_PER_PIXEL),
-  });
-  const config = { width, height, frameRate: VIDEO_FPS, quality };
-  if (!(await canEncodeVideo("avc", config))) {
-    throw new Error(`This browser can't encode ${width} × ${height} video.`);
-  }
-
-  const seed = getSeed();
-  const frame = currentFrameState();
-  if (!frame) throw new Error("The sky is changing. Try again in a moment.");
-  // No dither: compression throws it away and it only costs bitrate.
-  const renderer = createFrameRenderer(seed, width, height, frame.scrollWarp, {
-    dither: false,
-  });
-  if (!renderer) {
-    throw new Error(`This device can't render ${width} × ${height}.`);
-  }
-
-  const output = new Output({
-    format: new Mp4OutputFormat(),
-    target: new BufferTarget(),
-  });
-  try {
-    const source = new CanvasSource(renderer.canvas, {
-      codec: "avc",
-      quality,
-      // One keyframe, at the loop point: keyframes mid-clip caused visible
-      // jumps (see the bitrate note above).
-      keyFrameInterval: LOOP_SECONDS,
-    });
-    output.addVideoTrack(source, { frameRate: VIDEO_FPS });
-    await output.start();
-    for (let i = 0; i < LOOP_FRAMES; i++) {
-      const { offset, earlier } = loopFrame(i);
-      const time = frame.time + offset;
-      renderer.draw(
-        time,
-        earlier > 0
-          ? { time: time - LOOP_SECONDS, amount: earlier }
-          : undefined,
-      );
-      await source.add(offset, 1 / VIDEO_FPS);
-      onProgress((i + 1) / LOOP_FRAMES);
+  // Read when the frames start, together with the sky they belong to.
+  let seed = getSeed();
+  const open = () => {
+    seed = getSeed();
+    const frame = currentFrameState();
+    if (!frame) throw new Error("The sky is changing. Try again in a moment.");
+    // No dither: compression throws it away and it only costs bitrate.
+    const renderer = createFrameRenderer(
+      seed,
+      width,
+      height,
+      frame.scrollWarp,
+      { dither: false },
+    );
+    if (!renderer) {
+      throw new Error(`This device can't render ${width} × ${height}.`);
     }
-    await output.finalize();
-  } catch (e) {
-    await output.cancel().catch(() => {});
-    throw e;
-  } finally {
-    renderer.destroy();
-  }
-  const buffer = output.target.buffer;
-  if (!buffer) throw new Error("The browser could not encode the video.");
-  download(
-    new Blob([buffer], { type: "video/mp4" }),
-    exportFileName(seed, size, new Date(), "mp4"),
-  );
+    return {
+      canvas: renderer.canvas,
+      destroy: renderer.destroy,
+      draw: (i: number) => {
+        const { offset, earlier } = loopFrame(i);
+        const time = frame.time + offset;
+        renderer.draw(
+          time,
+          earlier > 0
+            ? { time: time - LOOP_SECONDS, amount: earlier }
+            : undefined,
+        );
+      },
+    };
+  };
+  const blob = await encodeLoop(size, VIDEO_FPS, LOOP_FRAMES, open, onProgress);
+  download(blob, exportFileName(seed, size, new Date(), "mp4"));
 }
 
 // Entry point for the theatre export dialog. Rejects with a message meant
