@@ -304,6 +304,7 @@ export const afterglow: Shader = {
       max: skies.length - 1,
       step: 1,
       format: (v) => skies[v],
+      preview: "picture",
     },
     {
       name: "sun",

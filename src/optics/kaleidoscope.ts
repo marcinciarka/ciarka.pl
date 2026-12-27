@@ -1,4 +1,4 @@
-import { dice, type Shader } from "./shader";
+import { dice, outline, type Shader } from "./shader";
 
 // Two mirrors fold the plane into one wedge. Each turn grows the entire
 // pattern by one layer, so every motif takes the place of its neighbour.
@@ -179,6 +179,20 @@ void main() {
 }
 `;
 
+/** `shape` in the shader: how far out a point at distance 1 counts as, that many
+ *  turns from an axis. */
+function reach(shape: number, turns: number): number {
+  const x = Math.abs(Math.cos(turns * 2 * Math.PI));
+  const y = Math.abs(Math.sin(turns * 2 * Math.PI));
+  const major = Math.max(x, y);
+  const minor = Math.min(x, y);
+  const diamond = major + minor;
+  const star = diamond + 0.85 * minor * (2 - minor / major);
+  const outlines = [1, major, diamond, star];
+  const i = Math.min(Math.floor(shape), 2);
+  return outlines[i] + (shape - i) * (outlines[i + 1] - outlines[i]);
+}
+
 export const kaleidoscope: Shader = {
   id: "kaleidoscope",
   name: "Kaleidoscope",
@@ -224,6 +238,9 @@ export const kaleidoscope: Shader = {
       max: 12,
       step: 1,
       format: String,
+      // A star with a point for each
+      preview: (n) =>
+        outline(Array.from({ length: 2 * n }, (_, i) => (i % 2 ? 18 : 46))),
     },
     {
       name: "shape",
@@ -233,6 +250,8 @@ export const kaleidoscope: Shader = {
       step: 0.01,
       major: 1,
       format: (v) => ["circle", "square", "diamond", "star"][v] ?? v.toFixed(2),
+      preview: (v) =>
+        outline(Array.from({ length: 64 }, (_, i) => 44 / reach(v, i / 64))),
     },
     {
       // How much larger each layer is than the one inside it.

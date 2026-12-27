@@ -27,6 +27,41 @@ const PAGE = 0.1;
 // Holding Shift while dragging.
 const FINE = 0.1;
 
+/** The parts of a knob, without the marks around it. */
+function KnobBody({ angle }: { angle: number }) {
+  const turned = { transform: `rotate(${angle}deg)` };
+  return (
+    <>
+      <div className="knob-base" />
+      <div className="knob-ridges" style={turned} />
+      <div className="knob-face" />
+      <div className="knob-pointer" style={turned} />
+    </>
+  );
+}
+
+/** A copy too small to turn, which only shows where the knob stands. */
+export function SmallKnob({ value, range }: { value: number; range: Range }) {
+  return (
+    <div className="knob-small" aria-hidden="true">
+      <svg className="knob-marks" viewBox="-50 -50 100 100">
+        {marksOf(range).map(
+          ({ value, major }) =>
+            major && (
+              <line
+                key={value}
+                y1={-49}
+                y2={-42}
+                transform={`rotate(${angleOf(value, range)})`}
+              />
+            ),
+        )}
+      </svg>
+      <KnobBody angle={angleOf(value, range)} />
+    </div>
+  );
+}
+
 /** Dragging up turns the knob forward and dragging down turns it back. */
 export function Knob({
   label,
@@ -133,8 +168,6 @@ export function Knob({
     moveTo(target);
   };
 
-  const turned = { transform: `rotate(${angleOf(value, range)}deg)` };
-
   return (
     <div
       role="slider"
@@ -166,10 +199,7 @@ export function Knob({
       onKeyDown={onKeyDown}
     >
       {dial}
-      <div className="knob-base" />
-      <div className="knob-ridges" style={turned} />
-      <div className="knob-face" />
-      <div className="knob-pointer" style={turned} />
+      <KnobBody angle={angleOf(value, range)} />
     </div>
   );
 }

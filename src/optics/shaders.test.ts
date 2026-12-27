@@ -53,6 +53,12 @@ describe.each(shaders)("$name", (shader) => {
     }
   });
 
+  it("shows a preview of each value where there are only a few", () => {
+    for (const { name, min, max, step, preview } of shader.controls) {
+      if ((max - min) / step < 12) expect(preview, name).toBeTruthy();
+    }
+  });
+
   it("has a page, a picture and a place in the list", () => {
     const path = `/optics/${shader.id}/`;
     const list = pages["../../optics/index.html"];

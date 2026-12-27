@@ -173,6 +173,9 @@ export default defineConfig({
         ringshine: fileURLToPath(
           new URL("./optics/ringshine/index.html", import.meta.url),
         ),
+        strata: fileURLToPath(
+          new URL("./optics/strata/index.html", import.meta.url),
+        ),
       },
     },
   },

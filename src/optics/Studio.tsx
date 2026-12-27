@@ -1,20 +1,29 @@
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { ExportDialog } from "../components/ExportDialog";
-import { backIcon, exportIcon, linkIcon } from "../hardware/icons";
-import { Knob } from "../hardware/Knob";
-import { SlideSwitch } from "../hardware/SlideSwitch";
+import {
+  backIcon,
+  exportIcon,
+  linkIcon,
+  pauseIcon,
+  playIcon,
+} from "../hardware/icons";
+import { Knob, SmallKnob } from "../hardware/Knob";
+import { Glyph, Picker, Window } from "../hardware/Picker";
 import {
   Control,
   Divider,
   Key,
   Readout,
   RoundFace,
+  SetKey,
+  SetPanel,
   Toolbar,
 } from "../hardware/Toolbar";
 import { useReducedMotion } from "../hooks/useReducedMotion";
@@ -27,8 +36,9 @@ import {
   type Clock,
 } from "./playback";
 import { createRenderer, type Renderer } from "./renderer";
-import { SEED_COUNT, type Shader } from "./shader";
+import { SEED_COUNT, type Control as Setting, type Shader } from "./shader";
 import { parseState, SPEED, stateToSearch } from "./state";
+import { createPainter, Thumbnail } from "./Thumbnail";
 import { wrap, type Range } from "../hardware/turn";
 
 const SEED: Range = {
@@ -115,7 +125,16 @@ export function Studio({ shader }: { shader: Shader }) {
   useEffect(() => {
     const canvas = canvasRef.current!;
     let renderer: Renderer | null = null;
-    const draw = () => renderer?.draw(uniformsRef.current, clock.now());
+    let still: ReturnType<typeof setTimeout>;
+    const draw = () => {
+      renderer?.draw(uniformsRef.current, clock.now());
+      if (!shader.polished) return;
+      // Once nothing has moved for a moment, there is time for finer edges.
+      clearTimeout(still);
+      still = setTimeout(() => {
+        renderer?.draw(uniformsRef.current, clock.now(), true);
+      }, 200);
+    };
     const start = () => {
       renderer = createRenderer(canvas, shader);
       setFailed(!renderer);
@@ -150,6 +169,7 @@ export function Studio({ shader }: { shader: Shader }) {
     }
     return () => {
       observer.disconnect();
+      clearTimeout(still);
       unsubscribe();
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", start);
@@ -222,6 +242,83 @@ export function Studio({ shader }: { shader: Shader }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pause = () => setPlaying(false);
 
+  const panelId = useId();
+  const [openSet, setOpenSet] = useState<string | null>(null);
+  const setOf = ({ set, preview, name }: Setting) => set ?? (preview && name);
+  const inSet = (name?: string) =>
+    shader.controls.filter((control) => setOf(control) === name);
+  const loose = inSet();
+  const sets = [...new Set(shader.controls.flatMap((c) => setOf(c) ?? []))];
+  const [paint] = useState(() => createPainter(shader, clock.now));
+  const faceOf = ({ preview, uniform }: Setting, value: number) =>
+    typeof preview === "function" ? (
+      <Glyph path={preview(value)} />
+    ) : (
+      <Thumbnail paint={paint} uniforms={{ ...uniforms, [uniform]: value }} />
+    );
+  const pickerFor = (control: Setting) => {
+    const { name, uniform, format, min, max, step, major = step } = control;
+    return (
+      <Picker
+        label={name}
+        value={uniforms[uniform]}
+        choices={Array.from({ length: (max - min) / major + 1 }, (_, i) => {
+          const value = min + i * major;
+          return { value, name: format(value), face: faceOf(control, value) };
+        })}
+        onChange={(next) => setTweaks((t) => ({ ...t, [name]: next }))}
+      />
+    );
+  };
+  const controlFor = (control: Setting) => {
+    const { name, uniform, format, preview } = control;
+    const value = uniforms[uniform];
+    return (
+      <Control
+        key={name}
+        label={<Readout label={name} value={format(value)} />}
+      >
+        {preview ? (
+          pickerFor(control)
+        ) : (
+          <Knob
+            label={name}
+            value={value}
+            range={control}
+            valueText={format(value)}
+            onChange={(next) => setTweaks((t) => ({ ...t, [name]: next }))}
+            // Back to what the seed set.
+            onReset={() => setTweaks(({ [name]: _, ...others }) => others)}
+          />
+        )}
+      </Control>
+    );
+  };
+
+  const seedKnob = (
+    <Control
+      label={
+        <label className="flex items-baseline gap-1.5">
+          seed
+          <input
+            type="text"
+            inputMode="numeric"
+            value={seed}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => {
+              // The last three digits typed, so it can never leave 0-999.
+              const digits = e.currentTarget.value.replace(/\D/g, "");
+              changeSeed(Number(digits.slice(-3)));
+            }}
+            className="w-9 border-b border-text/25 bg-transparent text-center font-mono text-text tabular-nums"
+          />
+        </label>
+      }
+    >
+      <Knob label="Seed" value={seed} range={SEED} onChange={changeSeed} />
+    </Control>
+  );
+
   const speedText = `${(2 ** speed).toFixed(2)}×`;
 
   return (
@@ -232,6 +329,7 @@ export function Studio({ shader }: { shader: Shader }) {
         role="img"
         aria-label={shader.alt}
         className="block h-full w-full"
+        onPointerDown={() => setOpenSet(null)}
       />
       {failed && (
         <p
@@ -242,11 +340,29 @@ export function Studio({ shader }: { shader: Shader }) {
         </p>
       )}
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col-reverse items-center gap-3 px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]"
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || !openSet) return;
+          // The focus may be on a knob that goes away with the panel.
+          e.currentTarget
+            .querySelector<HTMLElement>('[aria-expanded="true"]')
+            ?.focus();
+          setOpenSet(null);
+        }}
+      >
         <Toolbar
           className="min-[959px]:[--key-space:1rem]"
           keys={
             <>
+              <Key
+                icon={playing ? pauseIcon : playIcon}
+                lit={playing}
+                disabled={failed}
+                onClick={() => setPlaying(!playing)}
+              >
+                {playing ? "pause" : "play"}
+              </Key>
               <Key icon={linkIcon} lit={copied === "copied"} onClick={copyLink}>
                 {copied ?? "copy link"}
               </Key>
@@ -270,35 +386,43 @@ export function Studio({ shader }: { shader: Shader }) {
             </Control>
           </a>
           <Divider />
-          <Control label="play">
-            <SlideSwitch label="Play" on={playing} onChange={setPlaying} />
-          </Control>
-          <Control
-            label={
-              <label className="flex items-baseline gap-1.5">
-                seed
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={seed}
-                  onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => {
-                    // The last three digits typed, so it can never leave 0-999.
-                    const digits = e.currentTarget.value.replace(/\D/g, "");
-                    changeSeed(Number(digits.slice(-3)));
-                  }}
-                  className="w-9 border-b border-text/25 bg-transparent text-center font-mono text-text tabular-nums"
-                />
-              </label>
-            }
-          >
-            <Knob
-              label="Seed"
-              value={seed}
-              range={SEED}
-              onChange={changeSeed}
-            />
-          </Control>
+          {seedKnob}
+          {sets.map((name) => {
+            const [first, ...others] = inSet(name);
+            const alone = !others.length;
+            return (
+              <SetKey
+                key={name}
+                label={
+                  alone ? (
+                    <Readout
+                      label={name}
+                      value={first.format(uniforms[first.uniform])}
+                    />
+                  ) : (
+                    name
+                  )
+                }
+                panel={panelId}
+                open={name === openSet}
+                onClick={() => setOpenSet(name === openSet ? null : name)}
+              >
+                {[first, ...others].map((control) => {
+                  const value = uniforms[control.uniform];
+                  return control.preview ? (
+                    <Window key={control.name}>{faceOf(control, value)}</Window>
+                  ) : (
+                    <SmallKnob
+                      key={control.name}
+                      value={value}
+                      range={control}
+                    />
+                  );
+                })}
+              </SetKey>
+            );
+          })}
+          {sets.length > 0 && <Divider />}
           <TimeControl
             clock={clock}
             loopSeconds={shader.loopSeconds}
@@ -315,31 +439,17 @@ export function Studio({ shader }: { shader: Shader }) {
               onReset={() => setSpeed(0)}
             />
           </Control>
-          {shader.controls.map((control) => {
-            const { name, uniform, format } = control;
-            const value = uniforms[uniform];
-            return (
-              <Control
-                key={name}
-                label={<Readout label={name} value={format(value)} />}
-              >
-                <Knob
-                  label={name}
-                  value={value}
-                  range={control}
-                  valueText={format(value)}
-                  onChange={(next) =>
-                    setTweaks((t) => ({ ...t, [name]: next }))
-                  }
-                  // Back to what the seed set.
-                  onReset={() =>
-                    setTweaks(({ [name]: _, ...others }) => others)
-                  }
-                />
-              </Control>
-            );
-          })}
+          {loose.map(controlFor)}
         </Toolbar>
+        {/* After the bar, so that Tab gets here from its key, but shown above. */}
+        {openSet && (
+          <SetPanel key={openSet} id={panelId} name={openSet}>
+            {/* The key of a picker on its own already has its label. */}
+            {inSet(openSet).length === 1
+              ? pickerFor(inSet(openSet)[0])
+              : inSet(openSet).map(controlFor)}
+          </SetPanel>
+        )}
       </div>
 
       <ExportDialog

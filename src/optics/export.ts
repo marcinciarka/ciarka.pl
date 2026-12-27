@@ -47,7 +47,7 @@ export async function exportPng(
 ): Promise<void> {
   const { canvas, draw, destroy } = openRenderer(size, shader);
   try {
-    draw(uniforms, time);
+    draw(uniforms, time, true);
     // Same task as the draw: the buffer is cleared once the browser composites.
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, "image/png"),
@@ -75,7 +75,7 @@ export async function exportMp4(
       canvas,
       destroy,
       draw: (i: number) =>
-        draw(uniforms, time + (i / frames) * shader.loopSeconds),
+        draw(uniforms, time + (i / frames) * shader.loopSeconds, true),
     };
   };
   const blob = await encodeLoop(size, VIDEO_FPS, frames, open, onProgress);

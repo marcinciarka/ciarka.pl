@@ -94,11 +94,14 @@ export async function clack(on: boolean) {
   play("clack", on ? 1.08 : 0.94, 0.24, 0.05);
 }
 
+/** A metal key goes down. */
+export function press() {
+  void wakeAudio().then(() => play("click", 0.68, 0.24));
+}
+
 /** Click handler for a panel: sounds when the click landed on a metal key. */
 export function pressSound(e: { target: EventTarget }) {
-  if (!(e.target instanceof Element && e.target.closest(".key, .plate")))
-    return;
-  void wakeAudio().then(() => play("click", 0.68, 0.24));
+  if (e.target instanceof Element && e.target.closest(".key, .plate")) press();
 }
 
 const SLOW = 5; // marks a second

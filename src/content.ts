@@ -262,7 +262,7 @@ export const showcases: Showcase[] = [
     name: "Optics",
     tagline: "Shader experiments you can tune, link and export",
     description:
-      "A small collection of WebGL shaders about light, with physical-looking controls: a knob for the seed, a bigger one for time and a slide switch to play. A link holds the whole state, so it opens the same picture for someone else.",
+      "A small collection of WebGL shaders about light, with physical-looking controls: knobs that click as they turn, for the seed, the time and every setting, and metal keys to play and export. A link holds the whole state, so it opens the same picture for someone else.",
     highlights: [
       "Diffraction bends every wavelength of white light a little differently",
       "Kaleidoscope is an endless zoom that loops without a seam",
@@ -270,6 +270,7 @@ export const showcases: Showcase[] = [
       "Filament sends light along ribbons of twisted glass fibres",
       "Crystal turns a polariser over a film of growing crystals",
       "Ringshine moves the sun around a ringed giant planet",
+      "Strata bends coloured light through a twisted stack of glass plates",
       "1,000 seeds per shader, exported as an image or a looping video at up to 4K",
     ],
     tech: ["WebGL / GLSL", "TypeScript", "React"],

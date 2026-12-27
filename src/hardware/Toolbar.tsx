@@ -59,6 +59,66 @@ export function Divider() {
   return <div aria-hidden="true" className="h-20 w-px shrink-0 bg-text/10" />;
 }
 
+/** A key that opens a panel. It is a small plate with a copy of each control in
+ *  there, so what they are set to can be seen while the panel is closed. */
+export function SetKey({
+  label,
+  panel,
+  open,
+  children,
+  onClick,
+}: {
+  label: ReactNode;
+  /** The id of the panel. */
+  panel: string;
+  open: boolean;
+  /** One Window, three or four of these and SmallKnobs, or five SmallKnobs. */
+  children: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={open ? panel : undefined}
+      onClick={onClick}
+      className="key set"
+    >
+      <span className="key-slot">
+        <span className="key-cap">
+          {children}
+          <span className="set-light" />
+        </span>
+      </span>
+      <span>{label}</span>
+    </button>
+  );
+}
+
+/** The panel over the bar that a SetKey opens. */
+export function SetPanel({
+  id,
+  name,
+  children,
+}: {
+  id: string;
+  name: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      id={id}
+      role="group"
+      aria-label={name}
+      className="set-panel frosted pointer-events-auto max-w-full rounded-2xl px-3 py-4 md:px-5"
+    >
+      <div className="flex items-start gap-4 overflow-x-auto p-1 [scrollbar-width:none]">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /** The face of a control that leaves: flat and round, so it does not look like
  *  the metal keys that act on the picture. */
 export function RoundFace({ icon }: { icon: ReactNode }) {

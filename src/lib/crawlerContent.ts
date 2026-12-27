@@ -283,6 +283,7 @@ export const SITE_PATHS = [
   "/optics/filament/",
   "/optics/crystal/",
   "/optics/ringshine/",
+  "/optics/strata/",
 ] as const;
 
 /**

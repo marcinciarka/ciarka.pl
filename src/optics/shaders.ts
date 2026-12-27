@@ -4,6 +4,7 @@ import { afterglow } from "./afterglow";
 import { filament } from "./filament";
 import { crystal } from "./crystal";
 import { ringshine } from "./ringshine";
+import { strata } from "./strata";
 import type { Shader } from "./shader";
 
 // To add one: its file here, optics/<id>/index.html, public/optics/<id>.jpg
@@ -16,4 +17,5 @@ export const shaders: Shader[] = [
   filament,
   crystal,
   ringshine,
+  strata,
 ];

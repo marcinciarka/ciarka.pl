@@ -19,6 +19,8 @@ export function Icon({ children }: { children: ReactNode }) {
 }
 
 export const backIcon = <path d="M9.5 3.5L5 8l4.5 4.5" />;
+export const playIcon = <path d="M5 3l7.5 5L5 13z" />;
+export const pauseIcon = <path d="M5.5 3.5v9M10.5 3.5v9" />;
 export const closeIcon = <path d="M4 4l8 8M12 4l-8 8" />;
 export const exportIcon = (
   <path d="M8 2v7.5M4.5 6.5L8 10l3.5-3.5M2.5 13.5h11" />

@@ -661,6 +661,7 @@ const controls: Control[] = [
     max: PALETTES.length - 1,
     step: 1,
     format: (v) => PALETTES[v],
+    preview: "picture",
   },
 ];
 
