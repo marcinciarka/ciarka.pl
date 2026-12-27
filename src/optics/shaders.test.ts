@@ -169,6 +169,10 @@ describe("playback", () => {
     const { width, height } = drawingSize(6016, 3384, 2);
     expect(width * height).toBeLessThanOrEqual(3840 * 2160 * 1.001);
     expect(width / height).toBeCloseTo(6016 / 3384, 2);
+    expect(drawingSize(2880, 1512, 2, 1920 * 1080)).toEqual({
+      width: 1987,
+      height: 1043,
+    });
     expect(drawingSize(0, 0, 1)).toEqual({ width: 1, height: 1 });
   });
 });

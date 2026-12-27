@@ -29,26 +29,12 @@ import {
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { track } from "../lib/track";
 import { exportMp4, exportPng } from "./export";
-import {
-  createClock,
-  drawingSize,
-  refreshesPerFrame,
-  type Clock,
-} from "./playback";
+import { createClock, drawingSize, playFrames, type Clock } from "./playback";
 import { createRenderer, type Renderer } from "./renderer";
-import { SEED_COUNT, type Control as Setting, type Shader } from "./shader";
-import { parseState, SPEED, stateToSearch } from "./state";
+import type { Control as Setting, Shader } from "./shader";
+import { parseState, SEED, SPEED, stateToSearch } from "./state";
 import { createPainter, Thumbnail } from "./Thumbnail";
 import { wrap, type Range } from "../hardware/turn";
-
-const SEED: Range = {
-  min: 0,
-  max: SEED_COUNT,
-  step: 1,
-  endless: true,
-  // One mark for each seed, fifty turns for all of them.
-  perTurn: 20,
-};
 
 /** The one control that follows every played frame. */
 function TimeControl({
@@ -185,23 +171,9 @@ export function Studio({ shader }: { shader: Shader }) {
 
   useEffect(() => {
     if (!playing) return;
-    let refreshed = performance.now();
-    let drawn = refreshed;
-    let interval = 1000 / 60;
-    let waited = 0;
-    let id = requestAnimationFrame(function refresh(now) {
-      id = requestAnimationFrame(refresh);
-      // Averaged, because single refreshes are reported unevenly.
-      interval += (Math.min(now - refreshed, 50) - interval) * 0.1;
-      refreshed = now;
-      if (++waited < refreshesPerFrame(interval)) return;
-      waited = 0;
-      // Capped, so coming back to a hidden tab continues instead of jumping.
-      const seconds = Math.min(Math.max(now - drawn, 0) / 1000, 0.1);
-      drawn = now;
-      clock.set(wrap(clock.now() + seconds * 2 ** speed, shader.loopSeconds));
-    });
-    return () => cancelAnimationFrame(id);
+    return playFrames((seconds) =>
+      clock.set(wrap(clock.now() + seconds * 2 ** speed, shader.loopSeconds)),
+    );
   }, [playing, shader, speed, clock]);
 
   const link = () =>

@@ -12,6 +12,15 @@ export type StudioState = {
   tweaks: Record<string, number>;
 };
 
+export const SEED: Range = {
+  min: 0,
+  max: SEED_COUNT,
+  step: 1,
+  endless: true,
+  // One mark for each seed, fifty turns for all of them.
+  perTurn: 20,
+};
+
 /** A quarter to four times the normal speed, which sits in the middle. Eight
  *  marks to an octave, and a long one where the speed doubles. */
 export const SPEED: Range = { min: -2, max: 2, step: 1 / 8, major: 1 };

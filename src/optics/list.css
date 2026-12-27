@@ -1,0 +1,211 @@
+/* The list of experiments: pictures from edge to edge on the same black as the
+   experiments themselves. */
+
+body {
+  background: #000;
+}
+
+main {
+  position: relative;
+}
+
+header {
+  padding: 1.5rem 1.25rem 2rem;
+}
+
+header a {
+  font-size: 0.875rem;
+  color: rgb(233 238 247 / 0.75);
+  transition: color 0.16s;
+}
+
+header a:hover {
+  color: var(--color-text);
+}
+
+h1 {
+  margin: 2rem 0 0 -0.05em;
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 12vw, 12rem);
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+}
+
+header p {
+  max-width: 26rem;
+  margin-top: 1.25rem;
+  line-height: 1.55;
+  color: rgb(233 238 247 / 0.8);
+}
+
+.for-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .for-mouse {
+    display: none;
+  }
+
+  .for-touch {
+    display: inline;
+  }
+}
+
+ul {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.tile {
+  position: relative;
+  aspect-ratio: 1200 / 630;
+}
+
+.tile a {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* Up and down scroll the page, sideways turns the seed. */
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.tile a:focus-visible {
+  outline-offset: -4px;
+}
+
+.tile img,
+.tile canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tile canvas {
+  animation: appear 0.3s;
+}
+
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 5rem 1.25rem 1.125rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.75));
+}
+
+.caption h2 {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  transition: color 0.16s;
+}
+
+.tile a:hover h2 {
+  color: var(--color-ember);
+}
+
+.caption p {
+  max-width: calc(100% - 5.5rem);
+  margin-top: 0.125rem;
+  font-size: 0.875rem;
+  color: rgb(233 238 247 / 0.8);
+}
+
+/* The seed knob, on the picture that plays. */
+.seed {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 4.5rem;
+  font-size: 0.75rem;
+  color: rgb(233 238 247 / 0.8);
+  pointer-events: none;
+  animation: appear 0.3s;
+}
+
+.seed .knob {
+  width: 4rem;
+  height: 4rem;
+}
+
+.seed .knob-ridges,
+.seed .knob-pointer {
+  transition: rotate 0.12s ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 640px) {
+  ul {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+    max-height: 100svh;
+    width: 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Over the first picture, which still gets the mouse. */
+  header {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 1;
+    padding: 2rem 16rem 8rem 2.5rem;
+    /* Dark enough to read the small text over any seed. */
+    background: radial-gradient(
+      farthest-side at 0 40%,
+      rgb(0 0 0 / 0.8) 40%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  header a {
+    pointer-events: auto;
+  }
+
+  header p {
+    color: var(--color-text);
+  }
+
+  ul {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .large {
+    grid-area: span 2 / span 2;
+    aspect-ratio: auto;
+  }
+
+  .wide .caption,
+  .large .caption {
+    padding: 8rem 2.5rem 2rem;
+  }
+
+  .wide h2,
+  .large h2 {
+    font-size: 2rem;
+  }
+
+  .wide .seed,
+  .large .seed {
+    right: 2rem;
+    bottom: 2rem;
+  }
+}
