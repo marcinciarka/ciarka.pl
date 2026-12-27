@@ -112,6 +112,7 @@ export function Cv({ cv }: { cv: CvContent }) {
       <aside>
         <SideSection title="Contact" items={cv.contact} />
         <SideSection title="Core" items={cv.core} />
+        <SideSection title="AI-assisted development" items={cv.ai} />
         <SideSection title={cv.skills.title} items={cv.skills.items} />
         <SideSection title="Availability" items={cv.availability} />
         <SideSection title="Education" items={cv.education} bottom />

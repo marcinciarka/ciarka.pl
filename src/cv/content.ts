@@ -27,6 +27,7 @@ export type CvContent = {
   summary: string;
   contact: Link[];
   core: string[];
+  ai: string[];
   skills: { title: string; items: string[] };
   availability: string[];
   education: string[];
@@ -53,6 +54,12 @@ const core = [
   "AWS (ECS, Cognito) · Render · Docker · SST",
   "GitHub Actions CI/CD · Turborepo",
   "CSS Modules · Tailwind · WebGL",
+];
+
+const ai = [
+  "Claude Code in daily work",
+  "Multi-agent workflows, own tooling",
+  "MCP servers · custom skills · hooks",
 ];
 
 const availability = [
@@ -82,6 +89,7 @@ const shared = {
   name: "Marcin Ciarka",
   contact,
   core,
+  ai,
   availability,
   education,
   languages,
@@ -147,7 +155,7 @@ export const variants: CvContent[] = [
         name: "Supersmooth",
         link: "supersmooth.fi",
         href: "https://supersmooth.fi/",
-        body: "Co-founded a self-custodial DeFi app where each user gets their own Safe smart account. It is live, and I maintain it in my spare time. Set up staging seeded from production data: indexer backfill ~60 h to ~20 min. Split unit tests across five runners: ~15 to ~4 min. Measured the market-data pipeline before rebuilding it: 6,204 to 1,206 RPC requests per run. Built a read-only MCP server for AI agents.",
+        body: "Co-founded a self-custodial DeFi app where each user gets their own Safe smart account. It is live, and I maintain it in my spare time. Set up staging seeded from production data: indexer backfill ~60 h to ~20 min. Split unit tests across five runners: ~15 to ~4 min. Measured the market-data pipeline before rebuilding it: 6,204 to 1,206 RPC requests per run. Built a read-only MCP server for AI agents. Developed with AI agents under my review.",
         tags: [
           "TypeScript",
           "PostgreSQL",
@@ -224,7 +232,7 @@ export const variants: CvContent[] = [
         name: "Supersmooth",
         link: "supersmooth.fi",
         href: "https://supersmooth.fi/",
-        body: "Co-founded a self-custodial investing app. It is live, and I maintain it in my spare time. Set up staging seeded from production data: event backfill ~60 h to ~20 min. Split unit tests across five runners: ~15 to ~4 min. Measured the market-data pipeline before rebuilding it: 6,204 to 1,206 API requests per run. Built a read-only MCP server for AI agents.",
+        body: "Co-founded a self-custodial investing app. It is live, and I maintain it in my spare time. Set up staging seeded from production data: event backfill ~60 h to ~20 min. Split unit tests across five runners: ~15 to ~4 min. Measured the market-data pipeline before rebuilding it: 6,204 to 1,206 API requests per run. Built a read-only MCP server for AI agents. Developed with AI agents under my review.",
         tags: [
           "TypeScript",
           "PostgreSQL",
