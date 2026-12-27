@@ -9,6 +9,7 @@ import {
   type ExportKind,
   type ExportSize,
 } from "../lib/exportImage";
+import { formatTimeLeft } from "../lib/format";
 
 const LAST = EXPORT_RESOLUTIONS.length - 1;
 const SIZES: Range = { min: 0, max: LAST, step: 1 };
@@ -35,13 +36,31 @@ export function ExportDialog({
   const [index, setIndex] = useState(0);
   const [exporting, setExporting] = useState<ExportKind | null>(null);
   const [progress, setProgress] = useState(0);
+  const [timeLeft, setTimeLeft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const run = async (kind: ExportKind) => {
     setExporting(kind);
     setProgress(0);
+    setTimeLeft("estimating time left");
     setError(null);
+    // Timed from the first percent on, because the first few frames also wait
+    // for the encoder to start and would make the rest look far slower.
+    let first: { at: number; done: number } | null = null;
+    let shown = 0;
+    const update = (done: number) => {
+      setProgress(done);
+      // Once per percent, or the number would never hold still.
+      const percent = Math.floor(done * 100);
+      if (percent === shown) return;
+      shown = percent;
+      const at = performance.now();
+      if (first) {
+        const perShare = (at - first.at) / (done - first.done);
+        setTimeLeft(formatTimeLeft((perShare * (1 - done)) / 1000));
+      } else first = { at, done };
+    };
     try {
-      await onExport(kind, EXPORT_RESOLUTIONS[index], setProgress);
+      await onExport(kind, EXPORT_RESOLUTIONS[index], update);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Export failed.");
     } finally {
@@ -123,6 +142,15 @@ export function ExportDialog({
         </div>
       </div>
 
+      {/* Keeps its height while empty, so that the dialog doesn't jump. */}
+      <p className="mt-3 flex h-4 justify-between gap-3 text-xs text-muted tabular-nums">
+        {exporting === "video" && (
+          <>
+            <span>Rendering the video, {percent}%</span>
+            <span>{timeLeft}</span>
+          </>
+        )}
+      </p>
       {/* Dark until a video renders, like the meter of an idle amplifier. */}
       <div
         role="progressbar"
@@ -130,7 +158,7 @@ export function ExportDialog({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={exporting === "video" ? percent : 0}
-        className="meter mt-5"
+        className="meter mt-1.5"
       >
         {Array.from({ length: LEDS }, (_, i) => (
           <span
@@ -141,9 +169,7 @@ export function ExportDialog({
           />
         ))}
       </div>
-      <p className="mt-3 min-h-8 text-xs text-muted">
-        {exporting === "video" ? `Rendering the video, ${percent}%` : note}
-      </p>
+      {note && <p className="mt-3 text-xs text-muted">{note}</p>}
       {error && (
         <p role="alert" className="mt-2 text-sm text-ember">
           {error}

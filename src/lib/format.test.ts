@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, truncateAddress } from "./format";
+import { formatBytes, formatTimeLeft, truncateAddress } from "./format";
 
 describe("truncateAddress", () => {
   it("keeps the 0x prefix, two leading bytes and the last three chars", () => {
@@ -38,5 +38,19 @@ describe("formatBytes", () => {
 
   it("handles zero", () => {
     expect(formatBytes(0)).toBe("0 B");
+  });
+});
+
+describe("formatTimeLeft", () => {
+  it.each([
+    [0, "finishing"],
+    [0.2, "about 1 s left"],
+    [59, "about 59 s left"],
+    [59.5, "about 1 min left"],
+    [61, "about 1 min 5 s left"],
+    [120, "about 2 min left"],
+    [3601, "about 60 min 5 s left"],
+  ])("reads %s seconds as %s", (seconds, text) => {
+    expect(formatTimeLeft(seconds)).toBe(text);
   });
 });

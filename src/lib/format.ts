@@ -15,3 +15,15 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1000) return `${bytes} B`;
   return `${(bytes / 1000).toFixed(1)} kB`;
 }
+
+/** "about 2 min 5 s left". From a minute up it goes in steps of 5 seconds,
+ *  since an estimate is no more exact than that. */
+export function formatTimeLeft(seconds: number): string {
+  if (seconds <= 0) return "finishing";
+  const step = seconds < 60 ? 1 : 5;
+  const whole = Math.ceil(seconds / step) * step;
+  const min = Math.floor(whole / 60);
+  const s = whole % 60;
+  const parts = [min && `${min} min`, s && `${s} s`].filter(Boolean);
+  return `about ${parts.join(" ")} left`;
+}
