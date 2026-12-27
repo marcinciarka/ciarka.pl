@@ -27,13 +27,21 @@ uniform float uZoom;
 
 const float TAU = 6.28318530718;
 const float FOCAL = 5.0;
-const float BLENDS = 5.0; // colours that are looked up between the three traced ones
+const int BLENDS = 5; // colours that are looked up between the three traced ones
 
 struct Look { vec3 a; vec3 b; vec3 c; float glow; };
 
 // Where a ray ended up: its direction, how much light it still carries, the light it
 // collected on the way, and a number that tells apart the ways through the glass.
 struct Way { vec3 d; float keep; vec3 light; float path; };
+
+// A ray on its way, as seen from plate i and mirrored so that it goes up: s is -1 if
+// it really goes down. facing is how far the plate is turned, and size how large it
+// is. glass is how far it went inside.
+struct Ray {
+  vec3 p; vec3 d; float s; float i; vec2 facing; float size;
+  bool inside; float bounces; float glass; float keep; vec3 light; float path;
+};
 
 Look look;
 float last; // number of the last plate
@@ -158,9 +166,82 @@ float mirror(float c, float index) {
   return r + (1.0 - r) * c2 * c2 * c;
 }
 
-// Follows one colour. False when it never meets the glass.
-bool follow(vec3 p, vec3 d, float index, out Way way) {
-  way = Way(d, 1.0, vec3(0.0), 0.0);
+// The next plate. False when that was the last one.
+bool climb(inout Ray r) {
+  r.i += r.s;
+  if (r.i < 0.0 || r.i > last) return false;
+  r.p = vec3(turned(r.p.xy - r.s * slip * vec2(r.facing.x, -r.facing.y), vec2(turn.x, -r.s * turn.y)), r.p.z - pitch);
+  r.d.xy = turned(r.d.xy, vec2(turn.x, -r.s * turn.y));
+  r.facing = turned(r.facing, vec2(turn.x, r.s * turn.y));
+  r.size = sizeOf(r.i);
+  return true;
+}
+
+// Goes to where a ray outside gets into this plate. False when it passes by.
+bool enter(inout Ray r, out vec3 n) {
+  float up = max(r.d.z, 1e-5);
+  float far = (thick - r.p.z) / up;
+  float near = (-thick - r.p.z) / up;
+  n = vec3(0, 0, -1);
+  enterBy(side0, r.p, r.d, r.size, near, far, n);
+  enterBy(side1, r.p, r.d, r.size, near, far, n);
+  enterBy(side2, r.p, r.d, r.size, near, far, n);
+  if (uSides > 3.5) {
+    enterBy(side3, r.p, r.d, r.size, near, far, n);
+    if (uSides > 4.5) enterBy(side4, r.p, r.d, r.size, near, far, n);
+    if (uSides > 5.5) enterBy(side5, r.p, r.d, r.size, near, far, n);
+    if (uSides > 6.5) enterBy(side6, r.p, r.d, r.size, near, far, n);
+    if (uSides > 7.5) enterBy(side7, r.p, r.d, r.size, near, far, n);
+  }
+  if (near >= far || near < 0.0) return false;
+  r.p += near * r.d;
+  return true;
+}
+
+// And to where one inside gets out.
+void leave(inout Ray r, out vec3 n) {
+  float far = (thick - r.p.z) / max(r.d.z, 1e-5);
+  n = vec3(0, 0, 1);
+  leaveBy(side0, r.p, r.d, r.size, far, n);
+  leaveBy(side1, r.p, r.d, r.size, far, n);
+  leaveBy(side2, r.p, r.d, r.size, far, n);
+  if (uSides > 3.5) {
+    leaveBy(side3, r.p, r.d, r.size, far, n);
+    if (uSides > 4.5) leaveBy(side4, r.p, r.d, r.size, far, n);
+    if (uSides > 5.5) leaveBy(side5, r.p, r.d, r.size, far, n);
+    if (uSides > 6.5) leaveBy(side6, r.p, r.d, r.size, far, n);
+    if (uSides > 7.5) leaveBy(side7, r.p, r.d, r.size, far, n);
+  }
+  far = max(far, 0.0);
+  r.p += far * r.d;
+  r.glass += far;
+  r.bounces += 1.0;
+}
+
+// Bevels lean halfway between a side and the top.
+vec3 unit(vec3 n) {
+  return n.z != 0.0 && (n.x != 0.0 || n.y != 0.0) ? 0.70710678 * n : n;
+}
+
+// Keeps a ray going up.
+void upright(inout Ray r) {
+  if (r.d.z < 0.0) {
+    r.s = -r.s;
+    r.p.z = -r.p.z;
+    r.d.z = -r.d.z;
+  }
+}
+
+// A direction as the studio sees it
+vec3 outward(Ray r, vec3 d) {
+  return toEye * vec3(turned(d.xy, r.facing), r.s * d.z);
+}
+
+// From the eye to where the glass begins, which is the same for all colours. False
+// when there is none on the way.
+bool meet(vec3 p, vec3 d, out Ray r, out vec3 n) {
+  n = vec3(0, 0, -1);
+  r = Ray(p, d, 1.0, 0.0, vec2(1, 0), wide, false, 0.0, 0.0, 1.0, vec3(0.0), 0.0);
   // Skip to the cylinder around the whole stack.
   // It leans with the plates, so this is worked out as if they stood straight.
   vec2 lean = vec2(slip / pitch, 0.0);
@@ -186,106 +267,84 @@ bool follow(vec3 p, vec3 d, float index, out Way way) {
   p.x -= (i - 0.5 * last) * slip;
   p = vec3(turned(p.xy, back), s * (p.z - (i - 0.5 * last) * pitch));
   d = vec3(turned(d.xy, back), abs(d.z));
-  float size = sizeOf(i);
-  bool inside = false;
-  float bounces = 0.0;
-  float glass = 0.0;
-  // Enough to pass by every plate there is and still go through a few.
-  for (int k = 0; k < 44; k++) {
-    float far = thick - p.z;
-    vec3 n = vec3(0, 0, 1);
-    bool on = false; // to the next plate
-    float across = 0.0; // what gets into it, when both faces are flat
-    vec3 within = d;
-    if (inside) {
-      far /= max(d.z, 1e-5);
-      leaveBy(side0, p, d, size, far, n);
-      leaveBy(side1, p, d, size, far, n);
-      leaveBy(side2, p, d, size, far, n);
-      if (uSides > 3.5) {
-        leaveBy(side3, p, d, size, far, n);
-        if (uSides > 4.5) leaveBy(side4, p, d, size, far, n);
-        if (uSides > 5.5) leaveBy(side5, p, d, size, far, n);
-        if (uSides > 6.5) leaveBy(side6, p, d, size, far, n);
-        if (uSides > 7.5) leaveBy(side7, p, d, size, far, n);
-      }
-      far = max(far, 0.0);
-      p += far * d;
-      glass += far;
-      bounces += 1.0;
-    } else {
-      far /= max(d.z, 1e-5);
-      near = (-thick - p.z) / max(d.z, 1e-5);
-      n = vec3(0, 0, -1);
-      enterBy(side0, p, d, size, near, far, n);
-      enterBy(side1, p, d, size, near, far, n);
-      enterBy(side2, p, d, size, near, far, n);
-      if (uSides > 3.5) {
-        enterBy(side3, p, d, size, near, far, n);
-        if (uSides > 4.5) enterBy(side4, p, d, size, near, far, n);
-        if (uSides > 5.5) enterBy(side5, p, d, size, near, far, n);
-        if (uSides > 6.5) enterBy(side6, p, d, size, near, far, n);
-        if (uSides > 7.5) enterBy(side7, p, d, size, near, far, n);
-      }
-      on = near >= far || near < 0.0;
-      if (!on) p += near * d;
+  r = Ray(p, d, s, i, facing, sizeOf(i), false, 0.0, 0.0, 1.0, vec3(0.0), 0.0);
+  for (int k = 0; k < 30; k++) {
+    if (enter(r, n)) return true;
+    if (!climb(r)) return false;
+  }
+  return false;
+}
+
+// Adds a face to the number that tells the ways apart.
+void note(inout Ray r, vec3 n) {
+  r.path = fract(r.path * 1.618 + dot(n, vec3(0.137, 0.291, 0.411)) + 0.173 * r.i);
+}
+
+// What a face mirrors, which is part of the light. Weak reflections from deep inside
+// are left out.
+void shine(inout Ray r, vec3 n, float part) {
+  float seen = r.keep * part - 0.05;
+  if (seen > 0.0) r.light += seen * studio(outward(r, r.d - 2.0 * dot(r.d, n) * n), 0.09 + 0.05 * r.bounces);
+}
+
+// Bends a ray into the glass.
+void dive(inout Ray r, vec3 n, float part, float index) {
+  float c = dot(r.d, n);
+  r.keep *= 1.0 - part;
+  r.d = r.d / index - (sqrt(1.0 - (1.0 - c * c) / (index * index)) + c / index) * n;
+  r.inside = true;
+  upright(r);
+}
+
+// Follows a ray out of its plate and into the next. False when it ends here.
+bool follow(inout Ray r, float index) {
+  vec3 n;
+  if (r.inside) {
+    leave(r, n);
+    note(r, n);
+    bool flat_ = n.x == 0.0 && n.y == 0.0;
+    n = unit(n);
+    float c = dot(r.d, n);
+    float o = 1.0 - index * index * (1.0 - c * c);
+    if (o < 0.0) {
+      r.d -= 2.0 * c * n;
+      upright(r);
+      return r.keep >= 0.08 && r.bounces < 4.5;
     }
-    if (!on) {
-      bool flat_ = n.x == 0.0 && n.y == 0.0;
-      way.path = fract(way.path * 1.618 + dot(n, vec3(0.137, 0.291, 0.411)) + 0.173 * i);
-      if (n.z != 0.0 && !flat_) n *= 0.70710678;
-      float c = dot(d, n);
-      vec3 mirrored = d - 2.0 * c * n;
-      float ratio = inside ? index : 1.0 / index;
-      float o = 1.0 - ratio * ratio * (1.0 - c * c);
-      if (o < 0.0) d = mirrored;
-      else {
-        o = sqrt(o);
-        float r = mirror(inside ? o : -c, index);
-        // Weak reflections from deep inside are left out.
-        float seen = way.keep * r - (bounces > 0.0 ? 0.05 : 0.0);
-        if (seen > 0.0) way.light += seen * studio(toEye * vec3(turned(mirrored.xy, facing), s * mirrored.z), 0.09 + 0.05 * bounces);
-        way.keep *= 1.0 - r;
-        d = ratio * d + ((inside ? o : -o) - ratio * c) * n;
-        // Plates are convex, so what leaves one never comes back to it.
-        on = inside;
-        if (inside && flat_) across = 1.0 - r;
-        inside = !inside;
-      }
-      if (d.z < 0.0) {
-        s = -s;
-        p.z = -p.z;
-        d.z = -d.z;
-      }
-      if (way.keep < 0.08 || bounces > 4.5) break;
-    }
-    if (on) {
-      i += s;
-      if (i < 0.0 || i > last) break;
-      vec2 by = vec2(turn.x, -s * turn.y);
-      p = vec3(turned(p.xy - s * slip * vec2(facing.x, -facing.y), by), p.z - pitch);
-      d.xy = turned(d.xy, by);
-      facing = turned(facing, vec2(turn.x, s * turn.y));
-      size = sizeOf(i);
-      if (across > 0.0) {
-        // Most light goes straight on into the next plate, in its old direction.
-        vec2 to = p.xy - (thick + p.z) / max(d.z, 1e-5) * d.xy;
-        float most = max(max(dot(to, side0), dot(to, side1)), dot(to, side2));
-        // With fewer than eight, the last ones repeat the first.
-        if (uSides > 3.5) most = max(most, max(max(dot(to, side3), dot(to, side4)), max(dot(to, side5), max(dot(to, side6), dot(to, side7)))));
-        if (most < size - bevel) {
-          p = vec3(to, -thick);
-          d = vec3(turned(within.xy, by), within.z);
-          way.keep *= across;
-          way.path = fract(way.path + 0.739);
-          inside = true;
-        }
+    o = sqrt(o);
+    float part = mirror(o, index);
+    shine(r, n, part);
+    r.keep *= 1.0 - part;
+    vec3 within = r.d;
+    r.d = index * r.d + (o - index * c) * n;
+    upright(r);
+    // Plates are convex, so what leaves one never comes back to it.
+    vec2 by = vec2(turn.x, -r.s * turn.y);
+    if (r.keep < 0.08 || r.bounces > 4.5 || !climb(r)) return false;
+    r.inside = false;
+    if (flat_) {
+      // Most light goes straight on into the next plate, in its old direction.
+      vec2 to = r.p.xy - (thick + r.p.z) / max(r.d.z, 1e-5) * r.d.xy;
+      float most = max(max(dot(to, side0), dot(to, side1)), dot(to, side2));
+      // With fewer than eight, the last ones repeat the first.
+      if (uSides > 3.5) most = max(most, max(max(dot(to, side3), dot(to, side4)), max(dot(to, side5), max(dot(to, side6), dot(to, side7)))));
+      if (most < r.size - bevel) {
+        r.p = vec3(to, -thick);
+        r.d = vec3(turned(within.xy, by), within.z);
+        r.keep *= 1.0 - part;
+        r.path = fract(r.path + 0.739);
+        r.inside = true;
+        return true;
       }
     }
   }
-  way.d = toEye * vec3(turned(d.xy, facing), s * d.z);
-  way.keep *= exp(-0.10 * glass);
-  return bounces > 0.0;
+  if (!enter(r, n)) return climb(r);
+  note(r, n);
+  n = unit(n);
+  float part = mirror(-dot(r.d, n), index);
+  shine(r, n, part);
+  dive(r, n, part, index);
+  return r.keep >= 0.08;
 }
 
 // How the eye sees a colour from red, x = 0, to violet, x = 1
@@ -334,29 +393,66 @@ vec3 picture(vec2 p) {
   // long one from further away.
   float zoom = uZoom * mix(0.75, 1.0, smoothstep(1.0, 3.0, uLength)) * (1.0 + 0.5 * smoothstep(5.0, 15.0, uLength));
   vec3 d = normalize(vec3(screen * zoom, FOCAL)) * toEye;
-  Way red; Way green; Way blue;
-  bvec3 hit;
-  hit.x = follow(eye, d, uIndex - 0.5 * uSpread, red);
-  hit.z = follow(eye, d, uIndex + 0.5 * uSpread, blue);
-  bool one = red.path == blue.path;
-  if (one) {
-    hit.y = hit.x;
-    green = Way(0.5 * (red.d + blue.d), 0.5 * (red.keep + blue.keep), 0.5 * (red.light + blue.light), red.path);
-  } else hit.y = follow(eye, d, uIndex, green);
-
   vec3 behind = backdrop(normalize(vec3(1.7 * screen, FOCAL)), 16.0);
   vec3 col = behind;
-  if (any(hit)) {
+  Ray start; vec3 n;
+  if (meet(eye, d, start, n)) {
+    n = unit(n);
+    float slant = dot(start.d, n);
+    vec3 ahead = studio(outward(start, start.d - 2.0 * slant * n), 0.09);
+    Way red; Way green; Way blue;
+    bvec3 hit = bvec3(true);
+    // Red and blue take their own ways. If these go through the same faces, so do all
+    // the colours between them. Only if not, green needs a way too. All this is one loop,
+    // because the graphics card draws many pixels together, and with a loop for each
+    // colour they would wait for the slowest one every time. It is long enough to pass
+    // by every plate there is and still go through a few.
+    Ray ray;
+    float colour = -0.5;
+    float index;
+    bool on = false;
+    for (int k = 0; k < 132; k++) {
+      if (on) on = follow(ray, index);
+      else {
+        index = uIndex + colour * uSpread;
+        float part = mirror(-slant, index);
+        ray = start;
+        ray.light = part * ahead;
+        dive(ray, n, part, index);
+        on = ray.keep >= 0.08;
+      }
+      if (on) continue;
+      bool met = ray.bounces > 0.0;
+      Way way = Way(outward(ray, ray.d), ray.keep * exp(-0.10 * ray.glass), ray.light, ray.path);
+      if (colour < 0.0) {
+        red = way;
+        hit.x = met;
+        colour = 0.5;
+      } else if (colour > 0.0) {
+        blue = way;
+        hit.z = met;
+        colour = 0.0;
+        if (red.path == blue.path) {
+          hit.y = hit.x;
+          green = Way(0.5 * (red.d + blue.d), 0.5 * (red.keep + blue.keep), 0.5 * (red.light + blue.light), red.path);
+          break;
+        }
+      } else {
+        green = way;
+        hit.y = met;
+        break;
+      }
+    }
     bool warm = red.path == green.path;
     bool cold = green.path == blue.path;
-    float soft = 0.09 + 0.8 / BLENDS * ((warm ? distance(red.d, green.d) : 0.0) + (cold ? distance(green.d, blue.d) : 0.0));
+    float soft = 0.09 + 0.8 / float(BLENDS) * ((warm ? distance(red.d, green.d) : 0.0) + (cold ? distance(green.d, blue.d) : 0.0));
     vec4 r = vec4(red.d, red.keep);
     vec4 g = vec4(green.d, green.keep);
     vec4 b = vec4(blue.d, blue.keep);
     vec3 sum = vec3(0.0);
     vec3 whole = vec3(0.0);
-    for (float n = 0.5; n < BLENDS; n++) {
-      float x = n / BLENDS;
+    for (int k = 0; k < BLENDS; k++) {
+      float x = (float(k) + 0.5) / float(BLENDS);
       vec3 m = spectrum(x);
       whole += m;
       float t = 2.0 * x - 1.0;

@@ -19,10 +19,22 @@ uniform float uSpectrum;
 
 const float TAU = 6.28318530718;
 
+// An angle as its cosine and sine. Adding a second angle to one of these
+// takes no further trigonometry.
+vec2 spin(float angle) {
+  return vec2(cos(angle), sin(angle));
+}
+
+vec2 add(vec2 a, vec2 b) {
+  return vec2(a.x * b.x - a.y * b.y, a.y * b.x + a.x * b.y);
+}
+
 // Glass, not a screen: pure green leans to mint and pure blue to azure, so
 // that any two hues can lie next to each other.
 vec3 dye(float hue) {
-  vec3 c = 0.5 + 0.5 * cos(TAU * (hue + uHue - vec3(0.0, 0.33, 0.67)));
+  vec3 lag = TAU * vec3(0.0, 0.33, 0.67);
+  vec2 h = spin(TAU * (hue + uHue));
+  vec3 c = 0.5 + 0.5 * (h.x * cos(lag) + h.y * sin(lag));
   c = 0.038 + 0.962 * c * c * c;
   float green = max(0.0, c.g - max(c.r, c.b));
   float blue = max(0.0, c.b - max(c.r, c.g));
@@ -39,11 +51,15 @@ float cube(float x) {
 }
 
 // A moving reflection along a strand. The fibres themselves stay threaded
-// through the same cross-section as the ribbon flexes.
-vec3 silk(float x, float a, float pixel, float hue, float layer, float travel) {
-  float weave = a + 0.16 * sin(3.0 * a + layer + x);
+// through the same cross-section as the ribbon flexes. The caller knows the
+// angle around that cross-section both as a number and as a spin.
+vec3 silk(float x, float a, vec2 once, float pixel, float hue, float layer, float travel) {
+  vec2 twice = add(once, once);
+  vec2 thrice = add(twice, once);
+  vec2 sway = add(thrice, spin(layer + x));
+  float weave = a + 0.16 * sway.y;
   float q = weave * uThreads / TAU;
-  float span = pixel * (1.0 + 0.48 * cos(3.0 * a + layer + x));
+  float span = pixel * (1.0 + 0.48 * sway.x);
   float width = span * uThreads / TAU;
   float line = abs(fract(q + 0.5) - 0.5);
   float size = max(width * 0.58, 0.083);
@@ -58,21 +74,25 @@ vec3 silk(float x, float a, float pixel, float hue, float layer, float travel) {
   float fibre = cos(weave * floor(uThreads * 0.38));
   fibre = mix(fibre, bundle, smoothstep(0.25, 0.75, width));
   fibre = 0.55 + 0.45 * fibre;
-  float fine = floor(uThreads / 6.0);
-  float detail = smoothstep(200.0, 650.0, uThreads)
-    * (1.0 - smoothstep(0.7, 2.5, span * fine));
-  thread *= 1.0 + detail * 0.82 * cos(weave * fine + 1.8 * sin(weave * 13.0));
+  if (uThreads > 200.0) {
+    float fine = floor(uThreads / 6.0);
+    float detail = smoothstep(200.0, 650.0, uThreads)
+      * (1.0 - smoothstep(0.7, 2.5, span * fine));
+    thread *= 1.0 + detail * 0.82 * cos(weave * fine + 1.8 * sin(weave * 13.0));
+  }
   // A fixed weave coordinate follows the same strand along the ribbon.
   // Stagger the peaks so only part of each bundle lights up at a time.
   float wave = travel + 0.9 * sin(3.0 * weave) + 0.55 * bundle;
   float peak = 0.5 + 0.5 * cos(wave);
   float crest = cube(peak) * peak * peak;
   float trail = cube(0.5 + 0.5 * cos(wave + 0.95));
-  float n = 0.5 + 0.5 * cos(a * 2.0 + layer);
-  float band = cube(n) * n * n + 0.28 * pow(1.0 - n, 18.0);
-  vec3 colour = dye(hue + uSpectrum * (0.068 * cos(a + layer) + 0.03 * sin(6.0 * a)));
-  float gold = accent(1.7 * x - layer + uOffset + 0.46 * sin(a));
-  colour = mix(colour, dye(0.103 + 0.024 * sin(3.0 * a)), gold);
+  float n = 0.5 + 0.5 * add(twice, spin(layer)).x;
+  float dim = cube(cube(1.0 - n));
+  float band = cube(n) * n * n + 0.28 * dim * dim;
+  vec3 colour = dye(hue + uSpectrum * (0.068 * add(once, spin(layer)).x
+    + 0.03 * add(thrice, thrice).y));
+  float gold = accent(1.7 * x - layer + uOffset + 0.46 * once.y);
+  if (gold > 0.0) colour = mix(colour, dye(0.103 + 0.024 * thrice.y), gold);
   thread *= (0.4 + 2.5 * fibre * fibre) * (0.21 + (0.75 + 1.4 * uSheen) * crest + 0.69 * trail);
   vec3 light = colour * (0.15 + 2.1 * thread) * (0.17 + band + 0.47 * trail);
   // At 0 the fibres are matte, and at 1 the wave turns them white-hot.
@@ -87,10 +107,14 @@ float dust(vec2 uv, float size, float pixel) {
   vec3 q = fract(id.xyx * vec3(0.1031, 0.1030, 0.0973));
   q += dot(q, q.yzx + 33.33);
   vec3 h = fract((q.xxy + q.yzz) * q.zyx);
-  vec2 v = fract(uv) - 0.5 - 0.56 * (h.xy - 0.5)
-    + 0.11 * sin(uPhase + TAU * h.yz);
-  float d = dot(v, v);
+  vec2 v = fract(uv) - 0.5 - 0.56 * (h.xy - 0.5);
   float width = max(pixel * 0.72, size);
+  // Most of a cell is too far from its grain to catch any of its light,
+  // wherever within 0.156 the grain has drifted to.
+  float reach = max(3.8 * width, 0.22) + 0.156;
+  if (dot(v, v) > reach * reach) return 0.0;
+  v += 0.11 * sin(uPhase + TAU * h.yz);
+  float d = dot(v, v);
   float shine = 0.54 + 0.46 * cos(uPhase + 31.0 * h.x);
   return shine * h.z * cube(h.z) * (size / width * exp(-d / (width * width))
     + 0.044 * exp(-d * 155.0));
@@ -100,32 +124,36 @@ vec3 ribbon(vec2 p, vec2 dx, float pixel, float layer, vec2 screen) {
   float x = p.x;
   float flow = uPhase + layer;
   float travel = 5.5 * x - uPhase + 2.6 * layer;
-  float pulse = pow(0.5 + 0.5 * cos(travel), 2.0);
+  float pulse = 0.5 + 0.5 * cos(travel);
+  pulse *= pulse;
   float rest = x * uTwist + uOffset + 1.18 * layer;
   float turn = rest + 0.16 * sin(flow + x * 1.4);
   float sweep = uPitch * x + uOffset + layer * 1.6;
-  float baseFold = 3.7 * x - layer;
-  float fold = baseFold + 0.14 * cos(flow);
-  float centre = uBend * (0.7 * sin(sweep) + 0.28 * cos(fold))
+  vec2 restFold = spin(3.7 * x - layer);
+  vec2 fold = add(restFold, spin(0.14 * cos(flow)));
+  float centre = uBend * (0.7 * sin(sweep) + 0.28 * fold.x)
     + 0.036 * cos(x * 2.7 + flow);
   // Project an elliptical bundle. Viewed edge-on it narrows to a waist,
   // but keeps enough thickness to see the threads pass over one another.
-  vec2 axes = vec2(cos(turn), 0.19 * sin(turn));
+  vec2 facing = spin(turn);
+  vec2 axes = vec2(facing.x, 0.19 * facing.y);
+  float size = length(axes);
   float scale = uWidth * (1.0 - 0.26 * layer);
-  float radius = length(axes) * scale;
+  float radius = size * scale;
   float y = p.y - centre;
   float edge = abs(y) - radius;
   float hue = 0.54 + uSpectrum * (0.12 * sin(x * 2.2 + layer + uOffset)
-    + 0.09 * cos(turn + 0.33 * sin(flow)) + 0.19 * layer);
+    + 0.09 * add(facing, spin(0.33 * sin(flow))).x + 0.19 * layer);
   vec3 tint = mix(dye(hue), dye(0.103), accent(1.7 * x - layer + uOffset));
-  vec3 light = tint * (0.063 * exp(-abs(edge) * 9.0)
+  float glow = exp(-abs(edge) * 9.0);
+  vec3 light = tint * (0.063 * glow
     + 0.059 * exp(-abs(y) * 2.4));
   // Project one pixel onto the local edge normal. Steep folds need
   // a wider filter than horizontal ones, especially on a small canvas.
-  float bend = uBend * (0.7 * uPitch * cos(sweep) - 1.036 * sin(fold))
+  float bend = uBend * (0.7 * uPitch * cos(sweep) - 1.036 * fold.y)
     - 0.0972 * sin(x * 2.7 + flow);
   float twist = uTwist + 0.224 * cos(flow + x * 1.4);
-  float dr = (0.19 * 0.19 - 1.0) * scale * twist * cos(turn) * sin(turn) / length(axes);
+  float dr = (0.19 * 0.19 - 1.0) * scale * twist * facing.x * facing.y / size;
   float v = clamp(y / radius, -1.0, 1.0);
   vec2 normal = vec2(0, 1) - (bend + v * dr) * dx;
   float blur = pixel * max(1.0, length(normal)) + layer * 0.002;
@@ -133,12 +161,15 @@ vec3 ribbon(vec2 p, vec2 dx, float pixel, float layer, vec2 screen) {
     // Solve y = a cos(t) + b sin(t) for the front and back of the bundle.
     float angle = atan(axes.y, axes.x);
     float delta = acos(v);
-    float slope = radius * sqrt(max(0.0, 1.0 - v * v));
+    float depth = sqrt(max(0.0, 1.0 - v * v));
+    float slope = radius * depth;
     float tangent = bend + dr * v + 0.19 * twist * slope / dot(axes, axes);
     float footprint = (pixel * max(1.0, length(vec2(0, 1) - tangent * dx))
       + layer * 0.002) / max(pixel, slope);
-    vec3 front = silk(x, angle + delta, footprint, hue, layer, travel);
-    vec3 back = silk(x, angle - delta, footprint * 2.5, hue, layer, travel);
+    vec3 front = silk(x, angle + delta, add(axes / size, vec2(v, depth)),
+      footprint, hue, layer, travel);
+    vec3 back = silk(x, angle - delta, add(axes / size, vec2(v, -depth)),
+      footprint * 2.5, hue, layer, travel);
     float fresnel = 0.42 + 0.15 / (slope + 0.066);
     light += fresnel * (front + 0.27 * back) * (1.0 - smoothstep(-blur, blur, edge));
   }
@@ -146,7 +177,7 @@ vec3 ribbon(vec2 p, vec2 dx, float pixel, float layer, vec2 screen) {
     + 0.064 * exp(-abs(edge) * 77.0));
   // Let the wave illuminate dust beyond the silhouette as well as over
   // the bright threads. Outside that pool the particles disappear.
-  float spill = pulse * exp(-9.0 * max(edge, 0.0));
+  float spill = pulse * (edge > 0.0 ? glow : 1.0);
   light += (tint + 0.35) * spill * 0.034;
   // The white glint sets the intensity, but each ribbon dyes its own dust.
   float lit = length(light) * 3.0 + spill * 3.4 - 0.03;
@@ -154,7 +185,7 @@ vec3 ribbon(vec2 p, vec2 dx, float pixel, float layer, vec2 screen) {
   // Measure local displacement from the resting fold. Dust follows a
   // fraction of that motion along the normal, independently at crossings.
   float restRadius = length(vec2(cos(rest), 0.19 * sin(rest))) * scale;
-  float restCentre = uBend * (0.7 * sin(sweep) + 0.28 * cos(baseFold));
+  float restCentre = uBend * (0.7 * sin(sweep) + 0.28 * restFold.x);
   float lift = centre - restCentre + v * (radius - restRadius);
   vec2 drift = uScale * lift * normal / (1.0 + dot(normal, normal));
   vec2 field = screen + layer * 5.7;

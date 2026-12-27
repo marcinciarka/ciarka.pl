@@ -45,9 +45,11 @@ float haze(vec2 p) {
 float stars(vec2 p, float pixel) {
   vec2 cell = floor(p);
   float id = hash(cell);
+  // Most places have no star.
+  if (id <= 0.82) return 0.0;
   vec2 v = fract(p) - 0.2 - 0.6 * vec2(hash(cell + 1.2), hash(cell - 2.1));
   float d = dot(v, v);
-  // Most are faint, and a few stand out.
+  // Most stars are faint, and a few stand out.
   float bright = smoothstep(0.82, 1.0, id) + 1.6 * smoothstep(0.985, 1.0, id);
   float size = max(pixel, 0.016 + 0.006 * bright);
   float shine = 0.7 + 0.3 * sin(uPhase + 71.0 * id);
@@ -68,8 +70,11 @@ float trees(float x) {
 // the surrounding peaks.
 //
 // Every octave only ever adds height, so stop as soon as the rest cannot change
-// the answer: the point is already deeper than the margin, or out of reach.
-float rise(float x, float y, float layer, float margin) {
+// the answer: the point is already deeper than anything that is drawn at the edge,
+// or out of reach of its blur.
+float rise(float x, float y, float layer, float blur) {
+  // The light on the crests goes this deep.
+  float margin = max(blur, 0.016);
   float k = uTerrain + 17.31 * layer;
   float gap = abs(x + 0.09 * sin(k));
   float slope = smoothstep(0.0, 0.53 + 0.2 * sin(uTerrain), gap);
@@ -81,14 +86,14 @@ float rise(float x, float y, float layer, float margin) {
   bool wooded = layer > 3.5;
   float above = wooded ? 0.026 : 0.0;
   for (int i = 0; i < 7; i++) {
-    if (inset > margin || inset + 1.064 * amp + above < -margin) break;
+    if (inset > margin || inset + 1.064 * amp + above < -blur) break;
     if (wooded && i > 4) break;
     inset += amp * abs(noise(vec2(x * freq, k)) - 0.5);
     freq *= 2.15;
     amp *= 0.53;
   }
   // Woods soften the outline of the nearest range, down to the waterline.
-  if (wooded && inset < margin && inset + above > -margin) {
+  if (wooded && inset < margin && inset + above > -blur) {
     inset += (0.015 * trees(x * 118.0) + 0.011 * trees(x * 187.0 + 0.4))
       * smoothstep(0.0, 0.016, inset + y);
   }
@@ -163,28 +168,31 @@ void main() {
   // The land, from the nearest range to the furthest, so everything hidden
   // behind one is skipped. Air between the ranges carries the colour of the
   // horizon. It never outshines the sky it takes that colour from.
-  float mist = noise(vec2(x * 5.0 + uTerrain, y * 38.0) + orbit * 0.23);
-  float light = exp(-abs(x) * 4.1);
-  vec3 air = mix(0.6 * dusk + 0.44 * sky, 0.92 * dusk + 0.05 * sky, smoothstep(0.02, 0.36, y))
-    + 0.34 * light * glow * exp(-4.0 * y);
   vec3 land = vec3(0.0);
   float open = 1.0;
-  for (int i = 4; i >= 0; i--) {
-    float layer = float(i);
-    float inset = rise(x, y, layer, max(blur, 0.044));
-    float cover = smoothstep(-blur, blur, inset);
-    if (cover <= 0.0) continue;
-    float far = 1.0 - layer / 4.0;
-    float veil = (0.12 + 0.8 * uMist) * (0.16 + 0.84 * far);
-    // Fog gathers in the valleys and thins out as it climbs.
-    float bank = exp(-max(0.0, y - 0.012 * mist) / (0.012 + 0.15 * uMist * (0.3 + far)));
-    veil += uMist * (0.4 + 0.7 * mist) * bank * (0.5 + 0.5 * far);
-    vec3 hill = mix(deep * 0.42, air, min(veil, 0.94));
-    // The sun catches the crests of the ranges it stands behind.
-    hill += 0.3 * light * glow * far * (1.0 - smoothstep(0.0, 0.016, inset));
-    land += open * cover * hill;
-    open *= 1.0 - cover;
-    if (open < 0.004) break;
+  // No peak is taller than this.
+  if (y - blur < 0.06 + 0.55 * uPeaks) {
+    float mist = noise(vec2(x * 5.0 + uTerrain, y * 38.0) + orbit * 0.23);
+    float light = exp(-abs(x) * 4.1);
+    vec3 air = mix(0.6 * dusk + 0.44 * sky, 0.92 * dusk + 0.05 * sky, smoothstep(0.02, 0.36, y))
+      + 0.34 * light * glow * exp(-4.0 * y);
+    for (int i = 4; i >= 0; i--) {
+      float layer = float(i);
+      float inset = rise(x, y, layer, blur);
+      float cover = smoothstep(-blur, blur, inset);
+      if (cover <= 0.0) continue;
+      float far = 1.0 - layer / 4.0;
+      float veil = (0.12 + 0.8 * uMist) * (0.16 + 0.84 * far);
+      // Fog gathers in the valleys and thins out as it climbs.
+      float bank = exp(-max(0.0, y - 0.012 * mist) / (0.012 + 0.15 * uMist * (0.3 + far)));
+      veil += uMist * (0.4 + 0.7 * mist) * bank * (0.5 + 0.5 * far);
+      vec3 hill = mix(deep * 0.42, air, min(veil, 0.94));
+      // The sun catches the crests of the ranges it stands behind.
+      hill += 0.3 * light * glow * far * (1.0 - smoothstep(0.0, 0.016, inset));
+      land += open * cover * hill;
+      open *= 1.0 - cover;
+      if (open < 0.004) break;
+    }
   }
   land *= 1.0 - 0.65 * night;
 

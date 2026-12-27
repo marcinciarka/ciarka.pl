@@ -40,6 +40,8 @@ vec3 flare(vec2 p) {
   vec2 q = mat2(0.94, -0.342, 0.342, 0.94) * p;
   vec2 d = q * q;
   float r2 = d.x + d.y;
+  // Even the spikes are far below one level of grey out there.
+  if (r2 > 1.44) return vec3(0.0);
   float r = sqrt(r2);
   float core = 1.9 * exp(-900.0 * r2) + 0.3 * exp(-24.0 * r);
   float streak = exp(-24.0 * d.x - 2600.0 * d.y);
@@ -111,10 +113,13 @@ void main() {
   vec3 light = vec3(0.0);
   float focus = 0.0;
   float reach = 0.42 * smear + 0.45;
-  for (int i = -2; i <= 2; i++) {
-    float ring = floor(x) + float(i);
+  // Only the rings within reach, usually one or two, and never more than five.
+  float first = max(1.0, max(floor(x) - 2.0, ceil(x - 0.5 - reach)));
+  float last = min(floor(x) + 2.0, x - 0.5 + reach);
+  for (int i = 0; i < 5; i++) {
+    float ring = first + float(i);
+    if (ring > last) break;
     float off = x - ring - 0.5;
-    if (ring < 1.0 || abs(off) > reach) continue;
     // Advance one glint spacing per loop. More glints on larger rings
     // limit their speed, and neighbouring rings turn in opposite directions.
     float glints = uBlades + 5.0 + 2.0 * ring;

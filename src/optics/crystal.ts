@@ -45,8 +45,9 @@ vec4 shuffle(vec4 v) {
 vec2 noise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = p - i;
-  vec4 q = shuffle(mod(i.x + vec4(0.0, 1.0, 0.0, 1.0), 289.0));
-  q = shuffle(q + mod(i.y + vec4(0.0, 0.0, 1.0, 1.0), 289.0)) / 289.0;
+  i = mod(i, 289.0);
+  vec4 q = shuffle(i.x + vec4(0.0, 1.0, 0.0, 1.0));
+  q = shuffle(q + i.y + vec4(0.0, 0.0, 1.0, 1.0)) / 289.0;
   float v = f.y * f.y * (3.0 - 2.0 * f.y);
   vec2 ends = mix(q.xy, q.zw, v);
   return vec2(mix(ends.x, ends.y, f.x * f.x * (3.0 - 2.0 * f.x)) - 0.5,
@@ -212,6 +213,12 @@ vec3 silk(vec3 crystal, float gap, float young, float dome, vec3 bend, float rat
   // Thin films let little light through, and thick ones little but blue.
   tint *= 1.0 + 0.8 * (1.0 - smoothstep(0.08, 0.25, film)) + 0.7 * thick * (1.0 - min(tint.r, tint.g));
 
+  // The melt around it is dark, apart from the light that the crystal spills.
+  float grown = smoothstep(-0.5 * feather, 0.5 * feather, tip);
+  float halo = 0.20 * exp(min(young, 0.0) * 5.0) + 0.10 * exp(min(young, 0.0) * 1.6);
+  vec3 melt = halo * (0.35 * tint + vec3(0.03, 0.055, 0.10));
+  if (grown <= 0.0) return melt;
+
   // A lamp rakes over the relief and sways a little.
   float lamp = 0.7 + uAxis + 0.35 * sin(uPhase);
   vec2 ray = vec2(cos(lamp), sin(lamp));
@@ -234,11 +241,9 @@ vec3 silk(vec3 crystal, float gap, float young, float dome, vec3 bend, float rat
   // What little gets through where it should be dark.
   col += vec3(0.014, 0.019, 0.032) * body;
 
-  // The melt around it is dark, apart from the light that the crystal spills.
+  // The rim is brightest, where it is still growing.
   col *= 1.0 + 1.3 * exp(-max(tip, 0.0) * 14.0);
-  float grown = smoothstep(-0.5 * feather, 0.5 * feather, tip);
-  float halo = 0.20 * exp(min(young, 0.0) * 5.0) + 0.10 * exp(min(young, 0.0) * 1.6);
-  return mix(halo * (0.35 * tint + vec3(0.03, 0.055, 0.10)), col, grown);
+  return mix(melt, col, grown);
 }
 
 void main() {
@@ -296,7 +301,17 @@ void main() {
   // The small ones never get far into those two.
   if (first > -0.25) {
     vec2 cell = floor(p);
+    // How far away each column and each row of cells is, squared. A crystal
+    // starts within 0.38 of the middle of its cell.
+    vec3 columns = max(abs(p.x - cell.x - vec3(-0.5, 0.5, 1.5)) - 0.38, 0.0);
+    vec3 rows = max(abs(p.y - cell.y - vec3(-0.5, 0.5, 1.5)) - 0.38, 0.0);
+    columns *= columns;
+    rows *= rows;
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      // Most cells are too far away for their crystal to be the nearest or
+      // to end close by, or to make a corner of three.
+      float near = min(first + 0.3, second + 0.12);
+      if (columns[i + 1] + rows[j + 1] > near * near) continue;
       vec2 at = cell + vec2(float(i), float(j));
       vec3 h = hash3(at + uMelt);
       // Not on the rim of its cell, or a nearer one could hide two cells away.

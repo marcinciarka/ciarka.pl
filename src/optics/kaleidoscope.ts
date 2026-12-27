@@ -22,12 +22,22 @@ const int LAYERS = 9;
 const float REACH = 1.05;
 
 // Saturated edges, with a pale centre where several threads meet. Pure green
-// outshines every other hue on a screen, so it leans to mint.
-vec3 neon(float h) {
-  vec3 colour = 0.5 + 0.5 * cos(2.0 * PI * (h - vec3(0.0, 0.33, 0.67)));
+// outshines every other hue on a screen, so it leans to mint. Takes the cosine
+// of each channel's angle.
+vec3 vivid(vec3 wave) {
+  vec3 colour = 0.5 + 0.5 * wave;
   colour = 0.048 + 0.952 * colour * colour;
   float green = max(0.0, colour.g - max(colour.r, colour.b));
   return colour + green * vec3(0.06, -0.3, 0.42);
+}
+
+// The angle of each channel on the colour wheel, for a hue in turns.
+vec3 channels(float h) {
+  return 2.0 * PI * (h - vec3(0.0, 0.33, 0.67));
+}
+
+vec3 neon(float h) {
+  return vivid(cos(channels(h)));
 }
 
 // Keep the finest lines visible when their width falls below a pixel.
@@ -59,8 +69,9 @@ float sparkle(vec2 p) {
 // All four outlines have the same radius along the local axes.
 vec2 shape(vec2 p) {
   p = abs(p);
+  if (uShape == 0.0) return p;
   float r = length(p);
-  if (uShape == 0.0 || r == 0.0) return p;
+  if (r == 0.0) return p;
   float major = max(p.x, p.y);
   float minor = min(p.x, p.y);
   float square = major;
@@ -103,6 +114,11 @@ void main() {
   float zoom = pow(uGrowth, turn - 5.0);
   float quarter = pow(uGrowth, -0.25);
   float smallest = pow(uGrowth, -float(LAYERS));
+  // The hoops and the petals shift from this hue by the same angle, one each
+  // way, so one sine and cosine of that angle colours both.
+  vec3 hue = channels(uHue + 0.81);
+  vec3 hueCos = cos(hue);
+  vec3 hueSin = sin(hue);
   for (int i = 0; i < LAYERS; i++) {
     // At the opening frame (a quarter turn), keep the original composition.
     // Recycle each layer where the squared fade reaches zero.
@@ -120,7 +136,7 @@ void main() {
       float hoop = length(q - vec2(0.14, 0.0)) - 0.38;
       float petal = length(q + vec2(0.0, 0.17)) - 0.32;
       float bead = length(q - vec2(0.0, 0.36)) - 0.075;
-      float shift = 0.28 * cos(2.0 * PI * layer * uHueStep
+      float shift = 0.56 * PI * cos(2.0 * PI * layer * uHueStep
         + 2.8 * q.x - 2.1 * q.y);
       float gleam = 0.75 + 0.25 * cos(12.0 * q.x + uPhase + layer);
       // Vary the focus along each hoop so its edges emerge from the haze.
@@ -132,8 +148,10 @@ void main() {
       float outline = thread(petal, width);
       float ring = ribbon(hoop, width, soft);
       float dotLight = 0.75 * thread(bead, width);
-      vec3 glass = neon(uHue + 0.81 + shift) * ring
-        + neon(uHue + 0.81 - shift) * (outline + dotLight);
+      vec3 along = hueCos * cos(shift);
+      vec3 across = hueSin * sin(shift);
+      vec3 glass = vivid(along - across) * ring
+        + vivid(along + across) * (outline + dotLight);
       glass += vec3(1.0, 0.9, 0.78) * glint * glint * uSoftness * outline;
       glass += sparkle(q - vec2(0.271, 0.0)) * vec3(1.0, 0.86, 0.66) * (1.0 + gain);
       float weight = gleam * fade * fade * clear;

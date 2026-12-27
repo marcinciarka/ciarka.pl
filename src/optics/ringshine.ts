@@ -189,6 +189,11 @@ float lines(float r, float cells, float width, float share, float w) {
 // in it comes back as grain, and so do the brightest ringlets.
 float ringDepth(float r, float w, out float grain, out float ringlets) {
   float e = min(1.7 * w, 0.3) + 0.0025;
+  float lone = (r - 2.43) / (0.006 + w);
+  grain = 0.0;
+  ringlets = 0.0;
+  // There is nothing to work out inside and outside of the rings.
+  if ((r < 1.2 - e || r > RING_EDGE + e) && abs(lone) > 4.0) return 0.0;
   float gap = gapRadius();
   float depth = 0.12 * edge(1.27, 0.07 + e, r)
     + 1.25 * edge(1.48 + 0.06 * sin(uSeed * 1.7), 0.03 + e, r);
@@ -202,7 +207,6 @@ float ringDepth(float r, float w, out float grain, out float ringlets) {
   float rough = 0.27 + 1.08 * noise(r * 9.0 + uSeed);
   float f = 7.0;
   float a = 1.0;
-  grain = 0.0;
   for (int i = 0; i < 8; i++) {
     float seen = visible(w * f);
     if (seen <= 0.0) break;
@@ -212,7 +216,6 @@ float ringDepth(float r, float w, out float grain, out float ringlets) {
   }
   depth *= exp(0.95 * grain) * (1.0 - 0.93 * lines(r, 9.0, 0.006, 0.45, w));
   ringlets = lines(r, 15.0, 0.0022, 0.4, w) * (1.0 - exp(-9.0 * depth));
-  float lone = (r - 2.43) / (0.006 + w);
   depth += 0.2 * exp(-lone * lone) * 0.006 / (0.006 + w);
   return depth * pow(uDensity, 1.5);
 }
@@ -231,12 +234,13 @@ vec3 rings(float toRing, out float clear) {
   // it is taken wider, because there the lines are steps apart.
   float w = toRing * angle * sqrt(1.0 + steep * (1.0 + min(0.002 * steep * steep, 5.0)));
   if (r < 1.07 || r > 2.65) return vec3(0.0);
-
-  float turn = atan(q.x, q.z);
-  float gap = gapRadius();
   float grain;
   float ringlets;
   float depth = ringDepth(r, w, grain, ringlets);
+  if (depth == 0.0) return vec3(0.0);
+
+  float turn = atan(q.x, q.z);
+  float gap = gapRadius();
 
   // Streaks and clumps of ice that slide along their orbits
   float streaks = visible(w * 36.0) * (shear(r * 36.0, turn / TAU, vec2(4, 6), vec2(1, 2)) - 0.5);
@@ -388,10 +392,12 @@ float clouds(vec3 n, float foot, out float soft, out float busy) {
   y -= (y - lat) * min(1.0 / max(r2, 1e-3), 1.0) * exp(-0.12 * max(r2 - 1.0, 0.0));
 
   // Like Saturn's north pole, both have a hexagon.
-  float turn = atan(n.x, n.z);
   float cap = 0.25 * TAU - abs(y);
-  float facet = 6.0 * turn - uPhase;
-  float six = cap * mix(1.012 - 0.058 * cos(facet) - 0.014 * cos(2.0 * facet), 1.0, smoothstep(0.42, 0.62, cap));
+  float six = cap;
+  if (cap < 0.62) {
+    float facet = 6.0 * atan(n.x, n.z) - uPhase;
+    six *= mix(1.012 - 0.058 * cos(facet) - 0.014 * cos(2.0 * facet), 1.0, smoothstep(0.42, 0.62, cap));
+  }
   y = sign(y) * (0.25 * TAU - six) * 17.0;
 
   // Wide bands by latitude alone. Their finest lines only survive where it is calm.
