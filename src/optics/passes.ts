@@ -1,4 +1,5 @@
 import { compileShader, linkProgram } from "../lib/shader";
+import type { Lookup } from "./shader";
 
 const VERTEX_SRC = `
 attribute vec2 aPosition;
@@ -68,6 +69,70 @@ export function createTarget(
     destroy: () => {
       gl.deleteTexture(texture);
       gl.deleteFramebuffer(framebuffer);
+    },
+  };
+}
+
+const LOOKUP_SIZE = 2048;
+
+/** Draws one of a shader's `lookups` and keeps it in a texture unit of its own. */
+export function createLookup(
+  gl: WebGLRenderingContext,
+  lookup: Lookup,
+  unit: number,
+) {
+  const { fragment, every } =
+    typeof lookup === "string" ? { fragment: lookup, every: 0 } : lookup;
+  // Lets the main shader choose which of the smaller copies it reads.
+  gl.getExtension("EXT_shader_texture_lod");
+  const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
+  const made = createProgram(gl, fragment);
+  const { TEXTURE_2D } = gl;
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  const target = createTarget(gl, every ? gl.NEAREST : gl.LINEAR);
+  if (!every) {
+    gl.texParameteri(
+      TEXTURE_2D,
+      gl.TEXTURE_MIN_FILTER,
+      gl.LINEAR_MIPMAP_LINEAR,
+    );
+    gl.texParameteri(TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    // For surfaces seen at a slant. Only reads that give a direction use it.
+    if (sharp)
+      gl.texParameteri(TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  }
+  gl.activeTexture(gl.TEXTURE0);
+  let drawn = "";
+  return {
+    unit,
+    draw: (
+      uniforms: Record<string, number>,
+      canvas: { width: number; height: number },
+    ) => {
+      const used = Object.entries(uniforms).filter(([name]) => made.at(name));
+      const full = every
+        ? [canvas.width, canvas.height]
+        : [LOOKUP_SIZE, LOOKUP_SIZE];
+      const look = JSON.stringify([full, used]);
+      if (look === drawn) return;
+      drawn = look;
+      const [width, height] = full.map((n) => Math.ceil(n / (every || 1)));
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      target.bind(width, height);
+      gl.viewport(0, 0, width, height);
+      gl.useProgram(made.program);
+      gl.uniform2f(made.at("uResolution"), full[0], full[1]);
+      for (const [name, value] of used) gl.uniform1f(made.at(name), value);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindTexture(TEXTURE_2D, target.texture);
+      if (!every) gl.generateMipmap(TEXTURE_2D);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    },
+    destroy: () => {
+      gl.deleteProgram(made.program);
+      target.destroy();
     },
   };
 }

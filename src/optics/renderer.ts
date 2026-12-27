@@ -1,4 +1,9 @@
-import { createPolish, createProgram, createTarget } from "./passes";
+import {
+  createLookup,
+  createPolish,
+  createProgram,
+  createTarget,
+} from "./passes";
 import type { Shader } from "./shader";
 
 // Fills the canvas from the part that was drawn, reflected about its middle.
@@ -42,7 +47,13 @@ export function createRenderer(
   let picture: ReturnType<typeof createProgram> | null = null;
   let reflect: ReturnType<typeof createProgram> | null = null;
   let polish: ReturnType<typeof createPolish> | null = null;
+  const lookups: [string, ReturnType<typeof createLookup>][] = [];
   try {
+    // First, because it turns on what the main shader needs to compile.
+    for (const [name, lookup] of Object.entries(shader.lookups ?? {})) {
+      // The first two texture units are for the passes.
+      lookups.push([name, createLookup(gl, lookup, 2 + lookups.length)]);
+    }
     if (shader.polished) polish = createPolish(gl, shader.fragment);
     else picture = createProgram(gl, shader.fragment);
     if (shader.symmetry) reflect = createProgram(gl, REFLECT_SRC);
@@ -72,7 +83,9 @@ export function createRenderer(
         for (const [name, value] of Object.entries(uniforms)) {
           gl.uniform1f(at(name), value);
         }
+        for (const [name, { unit }] of lookups) gl.uniform1i(at(name), unit);
       };
+      for (const [, lookup] of lookups) lookup.draw(uniforms, canvas);
       if (!picture) {
         polish?.draw(width, height, fine, use);
         return;
@@ -108,6 +121,7 @@ export function createRenderer(
       polish?.destroy();
       if (reflect) gl.deleteProgram(reflect.program);
       part?.destroy();
+      for (const [, lookup] of lookups) lookup.destroy();
       gl.deleteBuffer(buffer);
     },
   };

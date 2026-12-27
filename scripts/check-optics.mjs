@@ -5,6 +5,7 @@ import { diffraction } from "../src/optics/diffraction.ts";
 import { filament } from "../src/optics/filament.ts";
 import { kaleidoscope } from "../src/optics/kaleidoscope.ts";
 import { createRenderer } from "../src/optics/renderer.ts";
+import { nave } from "../src/optics/nave.ts";
 import { ringshine } from "../src/optics/ringshine.ts";
 import { strata } from "../src/optics/strata.ts";
 
@@ -78,6 +79,7 @@ check(diffraction, {});
 check(crystal, {});
 check(ringshine, {});
 check(strata, {});
+check(nave, {});
 // Enough detail to notice a quarter of the picture reflected a pixel off.
 check(kaleidoscope, { uMirrors: 6 }, (a) => {
   const whole = { ...kaleidoscope, symmetry: undefined };

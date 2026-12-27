@@ -271,6 +271,7 @@ export const showcases: Showcase[] = [
       "Crystal turns a polariser over a film of growing crystals",
       "Ringshine moves the sun around a ringed giant planet",
       "Strata bends coloured light through a twisted stack of glass plates",
+      "Nave sends sunlight through stained glass into a dark stone hall",
       "1,000 seeds per shader, exported as an image or a looping video at up to 4K",
     ],
     tech: ["WebGL / GLSL", "TypeScript", "React"],

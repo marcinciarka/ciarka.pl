@@ -17,6 +17,11 @@ export type Control = Range & {
   preview?: "picture" | ((value: number) => string);
 };
 
+/** A square picture that repeats past its edges, with smaller copies to read
+ *  blurred colours from. Or, with `every`, one with a pixel for each square of that
+ *  many pixels on the canvas, which `uResolution` still gives the size of. */
+export type Lookup = string | { fragment: string; every: number };
+
 export type Shader = {
   /** Folder under /optics/, and part of the exported file name. */
   id: string;
@@ -33,6 +38,10 @@ export type Shader = {
    *  fragment then has no `main`, but `vec3 picture(vec2 p)`, the colour at a
    *  place in pixels. It can use `symmetry` or this, not both. */
   polished?: boolean;
+  /** More fragments, for pictures the main one reads, by the name of its
+   *  sampler. Each is drawn again only when a uniform it uses changes, so they
+   *  can't use `uPhase`. */
+  lookups?: Record<string, Lookup>;
   /** Whether the right half mirrors the left one, and the top the bottom, for
    *  these uniforms. The renderer then draws one part and reflects it. */
   symmetry?: (uniforms: Record<string, number>) => { x: boolean; y: boolean };

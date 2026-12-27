@@ -176,6 +176,9 @@ export default defineConfig({
         strata: fileURLToPath(
           new URL("./optics/strata/index.html", import.meta.url),
         ),
+        nave: fileURLToPath(
+          new URL("./optics/nave/index.html", import.meta.url),
+        ),
       },
     },
   },
