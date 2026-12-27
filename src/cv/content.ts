@@ -55,7 +55,11 @@ const core = [
   "CSS Modules · Tailwind · WebGL",
 ];
 
-const availability = ["Remote · CET", "B2B contract", "Available now"];
+const availability = [
+  "Remote or Warsaw · CET",
+  "B2B or employment contract",
+  "Available now",
+];
 const education = ["BA, Advertising Photography\nWarszawska Szkoła Reklamy"];
 const languages = ["Polish — native · English — professional"];
 
