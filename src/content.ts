@@ -248,10 +248,10 @@ export const showcases: Showcase[] = [
     highlights: [
       "WebSocket event stream with keep-alive + broadcast (Bun server)",
       "TVL easing with BigNumber.js precision math",
-      "GPU-accelerated WebGL animation",
+      "GPU-accelerated WebGL animation, shader code written by AI",
       "Web Audio API synthesis driven by on-chain events",
     ],
-    tech: ["Next.js", "TypeScript", "WebSockets", "Web Audio API", "WebGL"],
+    tech: ["Next.js", "TypeScript", "WebSockets", "Web Audio API"],
     liveUrl: "https://resonance.summer.fi/",
     // repo is private - add repoUrl when/if it goes public
     status: "archived",
@@ -275,8 +275,9 @@ export const showcases: Showcase[] = [
       "Strata bends coloured light through a twisted stack of glass plates",
       "Nave sends sunlight through stained glass into a dark stone hall",
       "1,000 seeds per shader, exported as an image or a looping video at up to 4K",
+      "AI agents wrote the shader code",
     ],
-    tech: ["WebGL / GLSL", "TypeScript", "React"],
+    tech: ["TypeScript", "React"],
     liveUrl: "/optics/",
     status: "live",
   },

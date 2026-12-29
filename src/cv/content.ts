@@ -53,7 +53,7 @@ const core = [
   "Node · Bun · PostgreSQL (Prisma, Kysely)",
   "AWS (ECS, Cognito) · Render · Docker · SST",
   "GitHub Actions CI/CD · Turborepo",
-  "CSS Modules · Tailwind · WebGL",
+  "CSS Modules · Tailwind",
 ];
 
 const ai = [

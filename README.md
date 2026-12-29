@@ -1,7 +1,7 @@
 # ciarka.pl
 
 Personal site of Marcin Ciarka - Senior Web3 Full-Stack Engineer.
-Vite + React + TypeScript + Tailwind CSS v4, with a hand-rolled WebGL aurora shader.
+Vite + React + TypeScript + Tailwind CSS v4, with a WebGL aurora shader.
 
 ## Develop
 

@@ -134,8 +134,8 @@ describe("renderPersonJsonLd", () => {
   });
 
   it("derives a deduplicated knowsAbout from the real stack", () => {
-    // AI agents wrote the contract, so it is not a skill to claim.
-    expect(parsed.knowsAbout).not.toContain("Solidity");
+    // AI agents wrote the contract and the shaders: not skills to claim.
+    expect(parsed.knowsAbout.join()).not.toMatch(/Solidity|WebGL|GLSL/);
     expect(parsed.knowsAbout).toContain("TypeScript");
     expect(new Set(parsed.knowsAbout).size).toBe(parsed.knowsAbout.length);
   });
