@@ -12,6 +12,7 @@ import {
   STEP_MS,
   chordAt,
   courseEvents,
+  danceEvents,
   tokens,
   pitchOf,
   where,
@@ -26,6 +27,28 @@ const stepOf = (ms: number) => Math.round(ms / STEP_MS);
 const voices = (step: number) => courseEvents(step).map((e) => e.voice);
 
 describe("song", () => {
+  it("keeps the dance tempo through breaks, fills and the loop seam", () => {
+    expect(CALM.stepMs).toBe(190);
+    for (let i = 0; i < 60 * 16; i++) {
+      const events = danceEvents(i);
+      expect(events).toEqual(danceEvents(i + 60 * 16));
+      if (i % 16 === 0)
+        expect(events.some((e) => e.voice === "kick")).toBe(true);
+      expect(events.some((e) => e.voice === "cue")).toBe(false);
+    }
+  });
+
+  it("keeps every note of the dance in A major", () => {
+    for (let i = 0; i < 60 * 16; i++) {
+      for (const e of danceEvents(i)) {
+        const pitches =
+          "pitches" in e ? e.pitches : "pitch" in e ? [e.pitch] : [];
+        for (const p of pitches)
+          expect([0, 2, 4, 5, 7, 9, 11]).toContain((p + 24) % 12);
+      }
+    }
+  });
+
   it("has a pattern of the right length for every part", () => {
     expect(ROUNDS).toHaveLength(STAGES.length);
     // Drum patterns loop over the round: one bar or two.

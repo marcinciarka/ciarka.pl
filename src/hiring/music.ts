@@ -40,11 +40,12 @@ import {
   SAD,
   STEP_MS,
   calmEvents,
+  danceEvents,
   courseEvents,
   type Event,
 } from "./song";
 
-type Track = "calm" | "course";
+type Track = "calm" | "course" | "dance";
 
 /** Overall volume, in front of the limiter. */
 const LEVEL = 0.1;
@@ -135,6 +136,12 @@ function ready(): boolean {
       );
     });
     limit.connect(audio.destination);
+    // The LinkedIn and CV links open new tabs. The music must not play on
+    // behind them.
+    document.addEventListener("visibilitychange", () => {
+      const done = document.hidden ? audio!.suspend() : audio!.resume();
+      done.catch(() => {});
+    });
     master = audio.createGain();
     master.gain.value = muted ? 0 : LEVEL;
     master.connect(limit);
@@ -237,10 +244,18 @@ export function play(track: Track, startedAt = performance.now()) {
     mix,
   };
   band = playing;
-  const events = track === "course" ? courseEvents : calmEvents;
+  const events = { course: courseEvents, calm: calmEvents, dance: danceEvents }[
+    track
+  ];
   let next = 0;
   let off = 0;
   const schedule = () => {
+    // Notes queued while the clock stands still would all sound at once when
+    // it starts again. After a stop, go back to the game's clock right away.
+    if (audio!.state !== "running") {
+      off = Infinity;
+      return;
+    }
     // The audio clock stops whenever the sound does: an overloaded phone, a
     // Bluetooth dropout, a phone call. The game's clock does not, so from
     // then on every note would be late by the length of the stop. Steps that
@@ -274,10 +289,10 @@ export function stop() {
   window.setTimeout(() => mix.dispose(), 300);
 }
 
-/** When the calm track's first step was heard, as a performance.now() time,
+/** When the easy scene's first step was heard, as a performance.now() time,
  *  or null while it is not playing. The dance keeps time with it. */
-export const calmStartedAt = () =>
-  band?.track === "calm" ? band.startedAt : null;
+export const stepsStartedAt = () =>
+  band && band.track !== "course" ? band.startedAt : null;
 
 /** The player's own tap sound, on top of the tap cue the music already
  *  plays on every note. `due` is the performance.now() time of the note that
@@ -347,6 +362,7 @@ export function fanfare() {
   const hold = start + 6 * step;
   kick(m, hold, 1);
   crash(m, hold, 1);
-  pad(m, A_MAJOR, hold, 12 * step, 1);
-  bass(m, 0, hold, 12 * step, 0.9);
+  // Held until just before the dance track, 8 dance beats after the downbeat.
+  pad(m, A_MAJOR, hold, 22 * step, 1);
+  bass(m, 0, hold, 22 * step, 0.9);
 }

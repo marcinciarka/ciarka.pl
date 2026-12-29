@@ -500,6 +500,97 @@ export function calmEvents(step: number): Event[] {
   return out;
 }
 
+// One bar per eight-count. The lead trades short phrases with the pluck
+// channel, leaving room for a bass break and a drum fill every fourth bar.
+const hooks = [
+  track("E5 - . C#5 . B4 A4 . | . C#5 E5 . F#5 - . E5"),
+  track(". C#5 - . B4 . A4 . | E4 - . F#4 A4 . . ."),
+  track("A4 . C#5 . . E5 - . | F#5 . E5 C#5 . B4 - ."),
+  track("B4 - . G#4 . B4 . . | E5 - - . . . . ."),
+  track(". A4 . B4 C#5 - . E5 | . C#5 - . A4 . E4 ."),
+  track("F#4 - A4 . . C#5 . A4 | . E5 - . C#5 . . ."),
+  track("F#5 - . E5 . C#5 - . | A4 . B4 . C#5 - E5 ."),
+  track(". E5 D5 . B4 - . G#4 | B4 . . E5 - . . ."),
+];
+
+const danceBand = [
+  { root: 0, chord: [12, 16, 19, 23] },
+  { root: -3, chord: [9, 12, 16, 19] },
+  { root: -7, chord: [12, 17, 21, 24] },
+  { root: -5, chord: [11, 14, 19, 23] },
+];
+
+// Shared by the sequencer and the dancer. Each fill occupies the last
+// four sixteenths of its bar, starting on dance count six (zero based).
+export function danceBar(bar: number) {
+  const section = Math.floor(bar / 4);
+  const sparse = section % 5 === 2;
+  const full = section % 5 === 4;
+  return { sparse, full, fillAt: bar % 4 === 3 ? 6 : Infinity };
+}
+
+export function danceEvents(step: number): Event[] {
+  const pos = step % 16;
+  const bar = Math.floor(step / 16) % 60;
+  const { sparse, full, fillAt } = danceBar(bar);
+  const fill = pos >= 2 * fillAt;
+  const { root, chord } = danceBand[bar % 4];
+  const out: Event[] = [];
+  if (!pos) {
+    out.push({ voice: "energy", value: sparse ? 0.25 : full ? 1 : 0.6 });
+    if (bar % 4 === 0 && !sparse) out.push({ voice: "crash", v: 0.45 });
+  }
+  drums(
+    {
+      kick: sparse ? "9.....6...8....." : "9..5..8.9..6..7.",
+      snare: fill ? "....8.......9..6" : "....8....2..9...",
+      hat: full ? "6343464363534643" : "5.4.4.5.5.4.4.43",
+      open: sparse ? "." : "..5.......5.....",
+      toms: fill ? ".............12." : "",
+    },
+    pos,
+    out,
+  );
+  if (pos % 8 === 4 && !sparse) out.push({ voice: "clap", v: 0.55 });
+
+  const riff = bar % 2 ? "r..o.f..r.o.f..o" : "r..o..f.r.o..f..";
+  if (riff[pos] !== "." && !fill) {
+    out.push({
+      voice: "bass",
+      pitch: root + (riff[pos] === "o" ? 12 : riff[pos] === "f" ? 7 : 0),
+      steps: pos % 8 ? 0.85 : 2.4,
+      v: 0.95,
+    });
+  }
+  if (!sparse && (pos === 2 || pos === 10 || (full && pos === 6))) {
+    out.push({ voice: "stab", pitches: chord, v: 0.48 });
+  }
+  const note = hooks[bar % 8][pos];
+  if (note && (!sparse || pos >= 8) && !fill) {
+    const { pitch, steps } = note;
+    if (sparse || (bar % 2 && !full)) {
+      out.push({ voice: "pluck", pitch, steps: steps * 0.9, v: 0.85 });
+    } else {
+      out.push({
+        voice: "lead",
+        pitch,
+        steps: steps * 0.82,
+        duty: full ? 0.125 : 0.25,
+        v: 0.72,
+      });
+      if (full && pos % 2 === 0)
+        out.push({
+          voice: "chip",
+          pitch: pitch - 12,
+          steps: 0.75,
+          duty: 0.5,
+          v: 0.5,
+        });
+    }
+  }
+  return out;
+}
+
 /** The win: a run up an A major chord (where the last break's E wants to
  *  go), as [pitch, start, length] in sixteenths. */
 export const FANFARE = [

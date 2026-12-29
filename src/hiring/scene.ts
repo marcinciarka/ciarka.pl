@@ -25,6 +25,7 @@ import {
   hired,
   idle,
   knockedBack,
+  offerDance,
   leap,
   run,
   seated,
@@ -891,7 +892,7 @@ export function drawCourse(ctx: Ctx, view: CourseView) {
   if (alive) {
     // The offer is decided as he reaches the end, and the dance starts there.
     const pose = view.offer
-      ? hired((t - COURSE_END) / DANCE_BEAT_MS)
+      ? offerDance((t - COURSE_END) / DANCE_BEAT_MS)
       : base.pose;
     drawMan(ctx, pose, base.x, view.offer ? GROUND : base.y);
   } else {

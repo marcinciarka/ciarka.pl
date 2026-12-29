@@ -26,7 +26,7 @@ import {
 import { dissolve } from "./dust";
 import { initFx } from "./fx";
 import * as music from "./music";
-import { DANCE_BEAT_MS } from "./poses";
+import { DANCE_BEAT_MS, FANFARE_BEATS } from "./poses";
 import { VIEW_H, drawCourse, drawSteps, setShownWidth, stepX } from "./scene";
 import { REASONS, nextReason } from "./reasons";
 import { decodeSlip, encodeSlip, slipLine, stageName, type Slip } from "./slip";
@@ -237,6 +237,11 @@ function decide(c: Course, stage: number, t: number, delay: number) {
   if (stage === STAGE_OFFER) {
     fx.offer();
     music.fanfare();
+    // Give the fanfare one eight-count. The dancer starts at COURSE_END.
+    music.play(
+      "dance",
+      c.startedAt + COURSE_END + FANFARE_BEATS * DANCE_BEAT_MS,
+    );
     return;
   }
   c.downAt = t;
@@ -524,22 +529,22 @@ panel.addEventListener("click", (event) => {
 
 // ---- Frame ------------------------------------------------------------------
 
-/** Beats into the dance of a man who stopped walking at `arrived`. Where the
+/** First dance beat after the walk ends at `arrived`. Where the
  *  calm track is playing he waits for its next beat, so the moves land on
  *  the music. */
-function danceBeat(now: number, arrived: number) {
-  const origin = music.calmStartedAt();
-  const start =
-    origin === null
-      ? arrived
-      : origin + Math.ceil((arrived - origin) / DANCE_BEAT_MS) * DANCE_BEAT_MS;
-  return (now - start) / DANCE_BEAT_MS;
+function danceStart(arrived: number) {
+  const origin = music.stepsStartedAt();
+  return origin === null
+    ? arrived
+    : origin + Math.ceil((arrived - origin) / DANCE_BEAT_MS) * DANCE_BEAT_MS;
 }
 
 function frameSteps(now: number, s: Steps) {
   const p = Math.min(1, (now - s.movedAt) / STEP_MS);
   const stops = s.stops();
   const last = s.stop === stops.length - 1;
+  // Leave the sequencer the same 80 ms lead-in as the course.
+  const start = last ? danceStart(s.movedAt + STEP_MS + 80) : null;
   const to = stops[s.stop];
   const from = stops[Math.max(0, s.stop - 1)];
   drawSteps(
@@ -548,7 +553,7 @@ function frameSteps(now: number, s: Steps) {
     s.firstStep + s.stop,
     from + (to - from) * p,
     p < 1,
-    last ? danceBeat(now, s.movedAt + STEP_MS) : null,
+    start === null ? null : (now - start) / DANCE_BEAT_MS,
     now / 1000,
   );
   // Each label stands over its step, wherever the window has put that.
@@ -557,7 +562,10 @@ function frameSteps(now: number, s: Steps) {
     (label as HTMLElement).style.left =
       `${(stepX(i, s.labels.length) / VIEW_H) * stage.clientHeight}px`;
   });
-  if (last && p === 1 && panel.hidden) s.done();
+  if (start !== null && p === 1 && panel.hidden) {
+    music.play("dance", start);
+    s.done();
+  }
 }
 
 function frameCourse(now: number, c: Course) {
