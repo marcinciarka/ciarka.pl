@@ -67,11 +67,29 @@ function stored(): string | null {
 }
 let muted = stored() === "1";
 
+/** The track is put back on the game's clock once it is this many seconds
+ *  off it, on this many checks in a row. The move is heard as one short or
+ *  long gap between two notes, so a single odd reading of the clocks is not
+ *  enough for it. */
+const DRIFT = 0.03;
+const DRIFT_CHECKS = 3;
+
+/** Where step 0 of the track sits on the audio clock after one more check.
+ *  `origin` is where it sits now, `want` where the game's clock puts it, and
+ *  `off` how many checks in a row have found the two apart. */
+export function settle(origin: number, want: number, off: number) {
+  if (Math.abs(want - origin) <= DRIFT) return { origin, off: 0 };
+  return off + 1 < DRIFT_CHECKS
+    ? { origin, off: off + 1 }
+    : { origin: want, off: 0 };
+}
+
 /** The track playing now, and its clock, so a tap can find its note. */
 let band: {
   track: Track;
   /** When step 0 is heard, as a performance.now() time. */
   startedAt: number;
+  /** The same moment on the audio clock. Moved when the two clocks part. */
   origin: number;
   stepLength: number;
   mix: Mix;
@@ -210,16 +228,30 @@ export function play(track: Track, startedAt = performance.now()) {
     return;
   }
   const stepLength = (track === "course" ? STEP_MS : CALM.stepMs) / 1000;
-  const origin = heardAt(startedAt);
   const mix = createMix(audio!, master!, stepLength);
-  band = { track, startedAt, origin, stepLength, mix };
+  const playing = {
+    track,
+    startedAt,
+    origin: heardAt(startedAt),
+    stepLength,
+    mix,
+  };
+  band = playing;
   const events = track === "course" ? courseEvents : calmEvents;
   let next = 0;
+  let off = 0;
   const schedule = () => {
+    // The audio clock stops whenever the sound does: an overloaded phone, a
+    // Bluetooth dropout, a phone call. The game's clock does not, so from
+    // then on every note would be late by the length of the stop. Steps that
+    // fall in the past after the move are skipped below.
+    const settled = settle(playing.origin, heardAt(startedAt), off);
+    playing.origin = settled.origin;
+    off = settled.off;
     // Queue everything due in the next fifth of a second. The timer only has
     // to wake up roughly on time; the audio clock does the exact placing.
-    while (origin + next * stepLength < audio!.currentTime + 0.2) {
-      const at = origin + next * stepLength;
+    while (playing.origin + next * stepLength < audio!.currentTime + 0.2) {
+      const at = playing.origin + next * stepLength;
       if (at >= audio!.currentTime) {
         perform(mix, events(next), at, stepLength);
       }

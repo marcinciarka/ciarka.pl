@@ -38,53 +38,109 @@ export const hz = (semitonesFromA2: number) =>
 /** Volume in the 16 levels of the hardware. */
 const level = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 15) / 15;
 
+// A note is a looped buffer holding one cycle of its wave, played faster for
+// a higher pitch. Not an OscillatorNode with a PeriodicWave: Firefox builds
+// that wave's tables again for every note, on the audio thread, at about 5 ms
+// a note. The sound then breaks up and its clock falls behind the game's, by
+// 1.8 s over one run when it was measured. A buffer is shared between notes.
+
+/** Samples in one cycle. */
+const CYCLE = 2048;
+/** A wave is the sum of this many harmonics, or of as many as stay under
+ *  half the sample rate at the note's highest pitch. */
+const HARMONICS = 63;
+/** One turn of a sine, so that summing a cycle needs no trigonometry. */
+const SINE = Float32Array.from({ length: CYCLE }, (_, i) =>
+  Math.sin((2 * Math.PI * i) / CYCLE),
+);
+
+type Fill = (real: Float32Array, imag: Float32Array) => void;
+type Wave = {
+  real: Float32Array;
+  imag: Float32Array;
+  /** The loudest sample with every harmonic in. All cycles are scaled by it. */
+  peak: number;
+  /** By number of harmonics. */
+  cycles: Map<number, AudioBuffer>;
+};
+
 // Waves and noise, made once per context.
-const waves = new WeakMap<BaseAudioContext, Map<string, PeriodicWave>>();
+const waves = new WeakMap<BaseAudioContext, Map<string, Wave>>();
 const noises = new WeakMap<BaseAudioContext, Map<number, AudioBuffer>>();
 
-/** A pulse wave: 0.5 is a square, 0.25 and 0.125 the thinner, nasal tones. */
-function pulseOf(ctx: BaseAudioContext, duty: number) {
-  return waveOf(ctx, `pulse${duty}`, (real) => {
+/** One cycle of the first `harmonics` harmonics: `real` holds the cosine
+ *  terms and `imag` the sine terms, as in a PeriodicWave. Entry 0 is unused. */
+export function cycleOf(
+  real: Float32Array,
+  imag: Float32Array,
+  harmonics: number,
+) {
+  const out = new Float32Array(CYCLE);
+  for (let n = 1; n <= harmonics; n++) {
+    for (let i = 0; i < CYCLE; i++) {
+      const at = (n * i) % CYCLE;
+      out[i] += real[n] * SINE[(at + CYCLE / 4) % CYCLE] + imag[n] * SINE[at];
+    }
+  }
+  return out;
+}
+
+/** The harmonics of a pulse wave: 0.5 is a square, 0.25 and 0.125 the
+ *  thinner, nasal tones. */
+export const pulseFill =
+  (duty: number): Fill =>
+  (real) => {
     for (let n = 1; n < real.length; n++) {
       real[n] = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * duty);
     }
-  });
-}
+  };
 
 /** The console's triangle: 32 flat steps, which give it a faint buzz on
  *  top, so it still reads on a small speaker. */
-function triangleOf(ctx: BaseAudioContext) {
-  return waveOf(ctx, "triangle", (real, imag) => {
-    const N = 1024;
-    const x = Array.from({ length: N }, (_, i) => {
-      const k = Math.floor((i / N) * 32);
-      return (k < 16 ? 15 - k : k - 16) / 7.5 - 1;
-    });
-    for (let n = 1; n < real.length; n++) {
-      for (let i = 0; i < N; i++) {
-        real[n] += (2 / N) * x[i] * Math.cos((2 * Math.PI * n * i) / N);
-        imag[n] += (2 / N) * x[i] * Math.sin((2 * Math.PI * n * i) / N);
-      }
-    }
+const triangleFill: Fill = (real, imag) => {
+  const N = 1024;
+  const x = Array.from({ length: N }, (_, i) => {
+    const k = Math.floor((i / N) * 32);
+    return (k < 16 ? 15 - k : k - 16) / 7.5 - 1;
   });
-}
+  for (let n = 1; n < real.length; n++) {
+    for (let i = 0; i < N; i++) {
+      real[n] += (2 / N) * x[i] * Math.cos((2 * Math.PI * n * i) / N);
+      imag[n] += (2 / N) * x[i] * Math.sin((2 * Math.PI * n * i) / N);
+    }
+  }
+};
 
-function waveOf(
-  ctx: BaseAudioContext,
-  key: string,
-  fill: (real: Float32Array, imag: Float32Array) => void,
-) {
+/** The cycle of a wave for a note that goes no higher than `top` Hz, at
+ *  full scale. */
+function waveOf(ctx: BaseAudioContext, key: string, fill: Fill, top: number) {
   let byKey = waves.get(ctx);
   if (!byKey) waves.set(ctx, (byKey = new Map()));
   let wave = byKey.get(key);
   if (!wave) {
-    const real = new Float32Array(64);
-    const imag = new Float32Array(64);
+    const real = new Float32Array(HARMONICS + 1);
+    const imag = new Float32Array(HARMONICS + 1);
     fill(real, imag);
-    wave = ctx.createPeriodicWave(real, imag);
-    byKey.set(key, wave);
+    const peak = cycleOf(real, imag, HARMONICS).reduce(
+      (max, v) => Math.max(max, Math.abs(v)),
+      0,
+    );
+    byKey.set(key, (wave = { real, imag, peak, cycles: new Map() }));
   }
-  return wave;
+  const { real, imag, peak, cycles } = wave;
+  const harmonics = Math.max(
+    1,
+    Math.min(HARMONICS, Math.floor(ctx.sampleRate / 2 / top)),
+  );
+  let cycle = cycles.get(harmonics);
+  if (!cycle) {
+    cycle = ctx.createBuffer(1, CYCLE, ctx.sampleRate);
+    cycle
+      .getChannelData(0)
+      .set(cycleOf(real, imag, harmonics).map((v) => v / peak));
+    cycles.set(harmonics, cycle);
+  }
+  return cycle;
 }
 
 /** A second of noise in which each value is held for `hold` samples: the
@@ -159,7 +215,7 @@ export function createMix(
 /** Starts `sources` at `at`, stops them at `end`, and lets go of every node
  *  once they have finished, so a long run does not pile them up. */
 function play(
-  sources: AudioScheduledSourceNode[],
+  sources: AudioBufferSourceNode[],
   nodes: AudioNode[],
   at: number,
   end: number,
@@ -167,8 +223,9 @@ function play(
   sources[0].onended = () =>
     [...sources, ...nodes].forEach((n) => n.disconnect());
   for (const s of sources) {
-    if (s instanceof AudioBufferSourceNode) s.start(at, Math.random() * 0.9);
-    else s.start(at);
+    // Noise starts anywhere in its second, so no two hits are the same. A
+    // wave starts at the top of its cycle.
+    s.start(at, s.buffer!.length > CYCLE ? Math.random() * 0.9 : 0);
     s.stop(end);
   }
 }
@@ -178,19 +235,24 @@ function play(
  *  thin ones also sound brighter. */
 const even = (duty: number) => (duty === 0.125 ? 2.2 : duty === 0.25 ? 1.5 : 1);
 
-const pulse = (m: Mix, duty: number, frequency: number) => {
-  const node = m.ctx.createOscillator();
-  node.setPeriodicWave(pulseOf(m.ctx, duty));
-  node.frequency.value = frequency;
+/** The playbackRate at which a cycle sounds at `frequency` Hz. */
+const rate = (m: Mix, frequency: number) =>
+  (frequency * CYCLE) / m.ctx.sampleRate;
+
+const voice = (m: Mix, cycle: AudioBuffer, frequency: number) => {
+  const node = m.ctx.createBufferSource();
+  node.buffer = cycle;
+  node.loop = true;
+  node.playbackRate.value = rate(m, frequency);
   return node;
 };
 
-const triangle = (m: Mix, frequency: number) => {
-  const node = m.ctx.createOscillator();
-  node.setPeriodicWave(triangleOf(m.ctx));
-  node.frequency.value = frequency;
-  return node;
-};
+/** `top` is the highest pitch the note is moved to, when it is moved up. */
+const pulse = (m: Mix, duty: number, frequency: number, top = frequency) =>
+  voice(m, waveOf(m.ctx, `pulse${duty}`, pulseFill(duty), top), frequency);
+
+const triangle = (m: Mix, frequency: number) =>
+  voice(m, waveOf(m.ctx, "triangle", triangleFill, frequency), frequency);
 
 const noise = (m: Mix, hold: number) => {
   const node = m.ctx.createBufferSource();
@@ -244,8 +306,8 @@ export function kick(m: Mix, at: number, velocity: number) {
   // The triangle dropping from 220 to 50 Hz, with a burst of low noise for
   // the click a phone speaker can play.
   const body = triangle(m, 220);
-  body.frequency.setValueAtTime(220, at);
-  body.frequency.exponentialRampToValueAtTime(50, at + 0.06);
+  body.playbackRate.setValueAtTime(rate(m, 220), at);
+  body.playbackRate.exponentialRampToValueAtTime(rate(m, 50), at + 0.06);
   const bodyGain = amp(m);
   const end = hit(bodyGain.gain, at, velocity, 0.014, 12);
   body.connect(bodyGain).connect(m.drums);
@@ -265,8 +327,8 @@ export function snare(m: Mix, at: number, velocity: number) {
   const end = hit(hissGain.gain, at, 0.55 * velocity, 0.012, 14);
   hiss.connect(hissGain).connect(m.drums);
   const body = triangle(m, 260);
-  body.frequency.setValueAtTime(260, at);
-  body.frequency.exponentialRampToValueAtTime(150, at + 0.05);
+  body.playbackRate.setValueAtTime(rate(m, 260), at);
+  body.playbackRate.exponentialRampToValueAtTime(rate(m, 150), at + 0.05);
   const bodyGain = amp(m);
   hit(bodyGain.gain, at, 0.6 * velocity, 0.012, 6);
   body.connect(bodyGain).connect(m.drums);
@@ -303,8 +365,8 @@ export function hat(m: Mix, at: number, velocity: number, open = false) {
 export function tom(m: Mix, at: number, which: 1 | 2 | 3, velocity: number) {
   const base = [0, 90, 125, 170][which];
   const body = triangle(m, base * 1.6);
-  body.frequency.setValueAtTime(base * 1.6, at);
-  body.frequency.exponentialRampToValueAtTime(base, at + 0.05);
+  body.playbackRate.setValueAtTime(rate(m, base * 1.6), at);
+  body.playbackRate.exponentialRampToValueAtTime(rate(m, base), at + 0.05);
   const g = amp(m);
   const end = hit(g.gain, at, 0.8 * velocity, 0.016, 10);
   body.connect(g).connect(m.drums);
@@ -440,11 +502,11 @@ export function arp(
   duty = 0.125,
   floor = 0.5,
 ) {
-  const src = pulse(m, duty, hz(pitches[0]));
+  const src = pulse(m, duty, hz(pitches[0]), hz(Math.max(...pitches)));
   const tick = m.step / 4;
   for (let i = 0; at + i * tick < at + length; i++) {
-    src.frequency.setValueAtTime(
-      hz(pitches[i % pitches.length]),
+    src.playbackRate.setValueAtTime(
+      rate(m, hz(pitches[i % pitches.length])),
       at + i * tick,
     );
   }
