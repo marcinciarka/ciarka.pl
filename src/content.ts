@@ -190,8 +190,10 @@ export const showcases: Showcase[] = [
       "Snapshot written on-chain as WebP under 16 kB - no IPFS",
       "One sky per seed, one mint per wallet, enforced in the contract",
       "Live gas estimate priced off the Chainlink ETH/USD feed",
+      "My design; AI agents wrote the Solidity contract and the GLSL shader",
     ],
-    tech: ["Solidity", "Foundry", "WebGL / GLSL", "viem", "Base"],
+    // Doubles as the "knowsAbout" skill list, so only what Marcin writes himself.
+    tech: ["TypeScript", "viem", "Base"],
     image: "/aurora-still.webp",
     imageAlt:
       "A generative aurora sky captured from the Aurora, on-chain shader",
