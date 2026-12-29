@@ -825,7 +825,7 @@ Surface blocks(vec2 q, vec2 dx, vec2 dy, vec2 size, float gap, float pixel, floa
   float soft_ = 0.004 + pixel;
   float joint = (1.0 - smoothstep(0.0, soft_, d)) * min(1.0, (gap + 0.004) / soft_);
   float round_ = smoothstep(0.022, 0.0, d) * min(1.0, 0.02 / soft_);
-  o.lean += (rim.x < rim.y ? vec2(sign(from.x), 0) : vec2(0, sign(from.y))) * 0.55 * round_;
+  o.lean += (rim.x < rim.y ? vec2(sign(from.x), 0.0) : vec2(0.0, sign(from.y))) * 0.55 * round_;
   // No two are laid quite alike.
   o.lean += 0.05 * (pick - 0.5);
   o.mark = pick.y;
